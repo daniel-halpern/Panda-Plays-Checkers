@@ -128,6 +128,9 @@ def main():
     se3_target = SE3.Tx(-0.28) * se3_target
     se3_targets.append(se3_target)
 
+    se3_target = SE3.Tz(-Z_OFFSET) * se3_target
+    se3_targets.append(se3_target)
+
     print("q_start", q_start)
     print("se3_start", se3_start)
     print("se3_targets", se3_targets)

@@ -3,8 +3,8 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-import pyrealsense2 as rs
 
+from camera import open_camera, grab, close_camera
 from board import find_corners, top_down, draw_grid
 from pieces import find_pieces, draw_pieces
 
@@ -34,15 +34,11 @@ def annotate(image):
 def main():
     PHOTO_FOLDER.mkdir(exist_ok=True)
 
-    camera = rs.pipeline()
-    config = rs.config()
-    config.enable_stream(rs.stream.color, 1280, 720, rs.format.bgr8, 30)
-    camera.start(config)
+    camera = open_camera()
 
     print("Press s to save the photo, p to print the pieces, q to quit")
     while True:
-        frames = camera.wait_for_frames()
-        image = np.asanyarray(frames.get_color_frame().get_data())
+        image = grab(camera)
         camera_view, board_view = annotate(image)
         cv2.imshow("camera", camera_view)
         if board_view is not None:
@@ -63,7 +59,7 @@ def main():
         if key == ord("q"):
             break
 
-    camera.stop()
+    close_camera(camera)
     cv2.destroyAllWindows()
 
 

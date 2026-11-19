@@ -38,6 +38,8 @@ def find_corners(image):
     """Find the four outer corners of the board, or None if the board's outline isn't a clean square.
     A hand touching the board's edge gets counted as board and stretches the outline, so check for None."""
     contours, _ = cv2.findContours(board_mask(image), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    if len(contours) == 0:
+        return None
     board = max(contours, key=cv2.contourArea)
     hull = cv2.convexHull(board)
     outline = cv2.approxPolyDP(hull, 0.02 * cv2.arcLength(hull, True), True)

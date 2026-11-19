@@ -131,8 +131,6 @@ def main():
     relative_acc_factor = 0.01
     relative_jerk_factor = 0.05
 
-    motion_generator = RuckigMotionGenerator()
-
     # III. Calculate SE3 goals
     se3_targets = []
     se3_start = panda_rtb_model.fkine(q_start)

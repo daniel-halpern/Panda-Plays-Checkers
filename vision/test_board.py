@@ -28,6 +28,11 @@ def test_hand_on_edge_is_rejected():
         assert find_corners(cv2.imread(str(PHOTOS / name))) is None, name
 
 
+def test_black_picture_has_no_board():
+    """A webcam's first few frames can be black while it adjusts."""
+    assert find_corners(np.zeros((720, 1280, 3), np.uint8)) is None
+
+
 def test_grid_lines_up_with_squares():
     """On an empty board every square should be darker or lighter than its neighbour,
     which only happens if the grid sits right on the squares."""

@@ -1,3 +1,10 @@
+"""Shows the live camera with the board and pieces marked, to check the vision is working.
+
+    python live_check.py
+    s   save the picture to the photos folder
+    p   print the pieces it sees
+    q   quit
+"""
 import time
 from pathlib import Path
 

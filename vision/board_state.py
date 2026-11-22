@@ -1,3 +1,8 @@
+"""Turns the pieces into checkers squares 1 to 32, and tells when the board is holding still.
+
+The board can lie any way round under the camera. The start position shows which way,
+and that is kept for the rest of the game.
+"""
 from board import find_corners, top_down
 from pieces import find_pieces
 

@@ -1,3 +1,4 @@
+"""Checks the board is found in the saved photos, and rejected when a hand covers its edge."""
 from pathlib import Path
 
 import cv2
@@ -5,7 +6,7 @@ import numpy as np
 
 from board import CELL, find_corners, top_down
 
-PHOTOS = Path(__file__).parent / "photos"
+PHOTOS = Path(__file__).parent.parent / "photos"
 EMPTY_BOARDS = ["20261118_183154.png", "20261118_183402.png", "20261118_183413.png"]
 HAND_ON_EDGE = ["20261118_183525.png", "20261118_183746.png", "20261118_184932.png"]
 

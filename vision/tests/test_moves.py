@@ -1,3 +1,4 @@
+"""Checks moves are read correctly from the photos, and illegal ones are rejected."""
 from pathlib import Path
 
 import cv2
@@ -5,7 +6,7 @@ import cv2
 from board_state import find_board_pieces, find_way, read_board, square_number
 from moves import new_game, read_squares, whose_turn, find_move
 
-PHOTOS = Path(__file__).parent / "photos"
+PHOTOS = Path(__file__).parent.parent / "photos"
 
 START_PHOTO = "20261118_183809.png"
 

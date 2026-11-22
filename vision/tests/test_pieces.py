@@ -1,3 +1,4 @@
+"""Checks the right pieces are found in the saved photos, on the right squares."""
 from pathlib import Path
 
 import cv2
@@ -7,7 +8,7 @@ import pytest
 from board import CELL, SIZE, find_corners, top_down
 from pieces import find_pieces
 
-PHOTOS = Path(__file__).parent / "photos"
+PHOTOS = Path(__file__).parent.parent / "photos"
 EMPTY_BOARDS = ["20261118_183154.png", "20261118_183402.png", "20261118_183413.png"]
 FULL_BOARDS = ["20261118_183528.png", "20261118_183542.png", "20261118_183556.png", "20261118_183653.png",
                "20261118_183717.png", "20261118_183747.png", "20261118_183809.png", "20261118_183859.png",

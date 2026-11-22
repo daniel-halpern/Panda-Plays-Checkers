@@ -1,3 +1,9 @@
+"""Watches a real game through the camera and prints each move as it's made.
+
+This is the file the rest of the project uses. GameWatcher takes one camera picture at a time.
+watcher.game is the game so far, with the board, whose turn it is, and the legal moves.
+    python watch_game.py      play both sides by hand for now
+"""
 import cv2
 
 from camera import open_camera, grab, close_camera

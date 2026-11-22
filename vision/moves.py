@@ -1,3 +1,7 @@
+"""The checkers rules, from the pydraughts library.
+
+Compares what the camera sees with the game so far, and works out which legal move was made.
+"""
 from draughts import Board, BLACK, WHITE
 
 # The game library calls the two sides black and white. Black moves first.

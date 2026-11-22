@@ -1,3 +1,7 @@
+"""Opens the D415 camera and grabs pictures from it.
+
+On the lab PC it uses the RealSense library. On a Mac it opens the D415 as a normal webcam.
+"""
 import json
 import subprocess
 

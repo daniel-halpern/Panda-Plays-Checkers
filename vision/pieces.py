@@ -1,3 +1,8 @@
+"""Finds the pieces on the flattened board, and whether each one is dark or light.
+
+Pieces are found as circles. A piece is dark or light depending on how bright its middle is.
+    python pieces.py photos/20261118_183809.png     prints each piece and shows them marked on the board
+"""
 import cv2
 import numpy as np
 

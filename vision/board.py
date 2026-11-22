@@ -1,3 +1,9 @@
+"""Finds the board in a camera picture and flattens it into a straight on view, 640 by 640 pixels.
+
+The board is found by its brown colour. Its four corners are used to undo the camera's angle,
+so every square ends up 80 pixels wide.
+    python board.py photos/20261118_183809.png      shows the flattened board with the grid drawn on
+"""
 import cv2
 import numpy as np
 

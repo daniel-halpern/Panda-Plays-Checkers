@@ -1,3 +1,4 @@
+"""Checks the square numbers, finding the start position any way round, and the holding still check."""
 from pathlib import Path
 
 import cv2
@@ -5,7 +6,7 @@ import cv2
 from board_state import (START, STILL_FRAMES, find_board_pieces, find_way, read_board, square_number,
                          still_reading, turn_square)
 
-PHOTOS = Path(__file__).parent / "photos"
+PHOTOS = Path(__file__).parent.parent / "photos"
 
 # Start positions set down different ways round, including one played on the light squares.
 DARK_AT_TOP = "20261118_183528.png"

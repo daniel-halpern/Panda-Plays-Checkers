@@ -13,11 +13,11 @@ from csc376_franky import Gripper
 from csc376_franky import protocol
 
 BOARD_STL = (
-    Path(__file__).parent / ".." / "cad_models" / "stl" / "Checker Board - 50mm.stl"
+    Path(__file__).parent / ".." / "cad_models" / "stl" / "checker_board_support.stl"
 ).resolve()
 
 EE_OFFSET = 0.015
-Z_OFFSET = 0.03
+Z_HOVER_OFFSET = 0.03
 TABLE_Z_OFFSET = 0.01275
 
 
@@ -78,13 +78,13 @@ def main():
     panda_rtb_model = rtb.models.Panda()
     board = sg.Mesh(
         str(BOARD_STL),
-        pose=SE3(0.0, 0.0, -TABLE_Z_OFFSET),
+        pose=SE3(0.475, 0.0, -TABLE_Z_OFFSET),
         scale=0.001,
         color=(0.0, 1.0, 1.0, 1.0),
     )
 
     has_visualizer = True
-    run_on_real = False
+    run_on_real = True
     # q_start = panda_rtb_model.qr
 
     # NOTE: this is the actual home configuration for move_home.py, panda_rtb_model.qr is the simulation default
@@ -140,11 +140,11 @@ def main():
     # Move to middle of the board
     R_down = (SE3.Rz(0.0) * SE3.Rx(np.pi)).R
     se3_target = SE3.Rt(
-        R_down, [0.475, 0, 0.05 + EE_OFFSET + Z_OFFSET - TABLE_Z_OFFSET]
+        R_down, [0.475, 0, 0.05 + EE_OFFSET + Z_HOVER_OFFSET - TABLE_Z_OFFSET]
     )
     se3_targets.append(se3_target)
 
-    se3_target = SE3.Tz(-Z_OFFSET) * se3_target
+    se3_target = SE3.Tz(-Z_HOVER_OFFSET) * se3_target
     se3_targets.append(se3_target)
 
     print("q_start", q_start)
@@ -167,7 +167,7 @@ def main():
     se3_targets = []
     se3_start = se3_target
 
-    se3_target = SE3.Tz(Z_OFFSET) * se3_target
+    se3_target = SE3.Tz(Z_HOVER_OFFSET) * se3_target
     se3_targets.append(se3_target)
 
     # (Absolute) Move to four corners of the board
@@ -200,7 +200,7 @@ def main():
     se3_target = SE3.Tx(-0.28) * se3_target
     se3_targets.append(se3_target)
 
-    se3_target = SE3.Tz(-Z_OFFSET) * se3_target
+    se3_target = SE3.Tz(-Z_HOVER_OFFSET) * se3_target
     se3_targets.append(se3_target)
 
     # print("q_start", q_start)

@@ -25,6 +25,10 @@ python3 -m pip install -e ".[swift]"
 
 cd robotics-toolbox-python-csc376/robot-interface
 python3 -m pip install -e ".[planning]"
+
+# install server (not required)
+cd robotics-toolbox-python-csc376/robot-interface/server
+python3 -m pip install -e .
 ```
 
 Verify if the python works by running `testing_examples/sim_or_real_trajectory_with_wrapper.py`

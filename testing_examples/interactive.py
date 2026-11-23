@@ -171,17 +171,6 @@ def main():
 
     print("se3_start", panda_rtb_model.fkine(q_start))
     print("se3_targets", [panda_rtb_model.fkine(q[-1]) for q in q_trajs])
-
-    # q_full, dt = calculate_trajectories(
-    #     q_start,
-    #     se3_start,
-    #     [se3_target],
-    #     DEFAULT_VEL_FACTOR,
-    #     DEFAULT_ACC_FACTOR,
-    #     DEFAULT_JER_FACTOR,
-    #     panda_rtb_model,
-    # )
-
     q_full = np.vstack(q_trajs)
 
     if robot.visualizer:
@@ -205,9 +194,7 @@ def main():
 
     # first lower to hover height, at the middle of the board
     R_down = (SE3.Rz(0.0) * SE3.Rx(np.pi)).R
-    se3_target = SE3.Rt(
-        R_down, [0.475, 0, -TABLE_Z_OFFSET + 0.05 + EE_OFFSET + Z_HOVER_OFFSET]
-    )
+    se3_target = SE3.Rt(R_down, [0.45, 0, 0.05 + EE_OFFSET + Z_HOVER_OFFSET])
 
     if pickup_coordinate_str[0] <= "d":
         se3_target = (
@@ -247,15 +234,6 @@ def main():
     print("se3_start", panda_rtb_model.fkine(q_start))
     print("se3_targets", [panda_rtb_model.fkine(q[-1]) for q in q_trajs])
 
-    # q_full, dt = calculate_trajectories(
-    #     q_start,
-    #     se3_start,
-    #     se3_targets,
-    #     DEFAULT_VEL_FACTOR,
-    #     DEFAULT_ACC_FACTOR,
-    #     DEFAULT_JER_FACTOR,
-    #     panda_rtb_model,
-    # )
     q_full = np.vstack(q_trajs)
     q_trajs.clear()
     robot.run_joint_trajectory(q_full, TRAJECTORY_TIME_DELTA)

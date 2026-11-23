@@ -7,7 +7,9 @@ watcher.game is the game so far, with the board, whose turn it is, and the legal
 import cv2
 
 from camera import open_camera, grab, close_camera
-from board_state import STILL_FRAMES, find_board_pieces, find_way, label_squares, still_reading
+from board import CELL
+from board_state import (OWNER, STILL_FRAMES, find_board_pieces, find_way, label_squares, square_number,
+                         still_reading, turn_square)
 from live_check import annotate
 from moves import HUMAN, ROBOT, new_game, read_squares, whose_turn, find_move
 
@@ -47,10 +49,12 @@ class GameWatcher:
         self.readings = []
         self.last_message = None
         self.status = "Set up the start position"
+        self.pieces = None
 
     def look(self, image):
         """Take in one camera picture. Returns a message when something new happens, otherwise None."""
         pieces = find_board_pieces(image)
+        self.pieces = pieces
         if self.way is None:
             return self.wait_for_start(pieces)
         return self.watch_for_move(pieces)
@@ -93,12 +97,68 @@ class GameWatcher:
         return message
 
 
+def flip(image, left_right, top_bottom):
+    """The picture flipped left to right, top to bottom, both, or neither."""
+    if left_right:
+        image = cv2.flip(image, 1)
+    if top_bottom:
+        image = cv2.flip(image, 0)
+    return image
+
+
+def draw_game(board_view, watcher, left_right, top_bottom):
+    """Write each square's number on the flattened board, mark where the board differs from the game's position,
+    and draw the last move.
+    A red cross is a piece the game doesn't have there. A ring is a piece the game has there but the camera
+    can't see, in the colour it should be. Fix those and the board is back to the game's position.
+    The green arrow is the last move the game accepted.
+    If the board view is shown flipped, the marks are flipped too so they stay on the right squares."""
+    if watcher.way is None or watcher.pieces is None:
+        return board_view
+    picture = board_view.copy()
+    seen = {(piece["row"], piece["col"]): OWNER[piece["colour"]] for piece in watcher.pieces}
+    centres = {}
+    for shown_row in range(8):
+        for shown_col in range(8):
+            x = round((shown_col + 0.5) * CELL)
+            y = round((shown_row + 0.5) * CELL)
+            col = 7 - shown_col if left_right else shown_col
+            row = 7 - shown_row if top_bottom else shown_row
+            number = square_number(*turn_square(row, col, watcher.way))
+            if number is not None:
+                centres[number] = (x, y)
+                should_be = watcher.expected[number]
+                corner = (x - 36, y + 34)
+                cv2.putText(picture, str(number), corner, cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 0), 4)
+                cv2.putText(picture, str(number), corner, cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2)
+            else:
+                should_be = "empty"
+            is_now = seen.get((row, col), "empty")
+            if is_now == should_be:
+                continue
+            if is_now != "empty":
+                cv2.line(picture, (x - 25, y - 25), (x + 25, y + 25), (0, 0, 255), 6)
+                cv2.line(picture, (x - 25, y + 25), (x + 25, y - 25), (0, 0, 255), 6)
+            if should_be != "empty":
+                ring = (0, 0, 0) if should_be == "human" else (255, 255, 255)
+                cv2.circle(picture, (x, y), 30, (0, 255, 255), 10)
+                cv2.circle(picture, (x, y), 30, ring, 6)
+
+    if watcher.game.move_stack:
+        steps = [centres[number] for number in watcher.game.move_stack[-1].steps_move]
+        for start, end in zip(steps, steps[1:]):
+            cv2.arrowedLine(picture, start, end, (0, 255, 0), 5, tipLength=0.2)
+    return picture
+
+
 def main():
     """Watch a game played by hand under the camera and print each move as it's made.
     Play both sides yourself for now. Later the robot makes the light side's moves."""
     camera = open_camera()
     watcher = GameWatcher()
-    print(watcher.status + ". Press q to quit.")
+    left_right = False
+    top_bottom = False
+    print(watcher.status + ". Press h to flip the windows left to right, v to flip them top to bottom, q to quit.")
 
     while not watcher.game.is_over():
         image = grab(camera)
@@ -106,12 +166,19 @@ def main():
         if message is not None:
             print(message)
 
-        camera_view, board_view = annotate(image)
+        # Flipping only changes what's shown. The game still reads the camera picture the right way round.
+        camera_view, board_view = annotate(flip(image, left_right, top_bottom))
         cv2.putText(camera_view, watcher.status, (20, 700), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 255), 2)
         cv2.imshow("camera", camera_view)
         if board_view is not None:
-            cv2.imshow("board", board_view)
-        if cv2.waitKey(1) == ord("q"):
+            cv2.imshow("board", draw_game(board_view, watcher, left_right, top_bottom))
+
+        key = cv2.waitKey(1)
+        if key == ord("h"):
+            left_right = not left_right
+        if key == ord("v"):
+            top_bottom = not top_bottom
+        if key == ord("q"):
             break
 
     close_camera(camera)

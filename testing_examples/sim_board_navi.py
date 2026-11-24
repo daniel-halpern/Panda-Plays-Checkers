@@ -18,7 +18,8 @@ BOARD_STL = (
 
 EE_OFFSET = 0.015
 Z_HOVER_OFFSET = 0.03
-TABLE_Z_OFFSET = 0.01275
+# TABLE_Z_OFFSET = 0.01275
+TABLE_Z_OFFSET = 0
 
 
 def calculate_trajectories(
@@ -127,7 +128,7 @@ def main():
         gripper.move(0.07, 0.1)
 
     # relative_vel_factor = 0.02
-    relative_vel_factor = 0.5
+    relative_vel_factor = 0.06
     relative_acc_factor = 0.01
     relative_jerk_factor = 0.05
 
@@ -162,7 +163,7 @@ def main():
     )
     robot.run_joint_trajectory(q_full, dt)
 
-    move_gripper(robot, gripper, 0.0275, 0.1, run_on_real)
+    move_gripper(robot, gripper, 0.027, 0.1, run_on_real)
 
     se3_targets = []
     se3_start = se3_target
@@ -171,37 +172,37 @@ def main():
     se3_targets.append(se3_target)
 
     # (Absolute) Move to four corners of the board
-    # se3_target = SE3.Rt(R_down, [0.335, 0.14, 0.05 + EE_OFFSET])
-    # se3_targets.append(se3_target)
+    se3_target = SE3.Rt(R_down, [0.335, 0.14, 0.05 + EE_OFFSET])
+    se3_targets.append(se3_target)
 
-    # se3_target = SE3.Rt(R_down, [0.335, -0.14, 0.05 + EE_OFFSET])
-    # se3_targets.append(se3_target)
+    se3_target = SE3.Rt(R_down, [0.335, -0.14, 0.05 + EE_OFFSET])
+    se3_targets.append(se3_target)
 
-    # se3_target = SE3.Rt(R_down, [0.615, -0.14, 0.05 + EE_OFFSET])
-    # se3_targets.append(se3_target)
+    se3_target = SE3.Rt(R_down, [0.615, -0.14, 0.05 + EE_OFFSET])
+    se3_targets.append(se3_target)
 
-    # se3_target = SE3.Rt(R_down, [0.615, 0.14, 0.05 + EE_OFFSET])
-    # se3_targets.append(se3_target)
+    se3_target = SE3.Rt(R_down, [0.615, 0.14, 0.05 + EE_OFFSET])
+    se3_targets.append(se3_target)
 
     # (Relative) Move to four corners of board
     # se3_target = SE3(-0.14, 0.14, 0) * se3_target
-    se3_target = SE3.Tx(-0.14) * SE3.Ty(0.14) * se3_target
-    se3_targets.append(se3_target)
+    # se3_target = SE3.Tx(-0.14) * SE3.Ty(0.14) * se3_target
+    # se3_targets.append(se3_target)
 
-    se3_target = SE3.Ty(-0.28) * se3_target
-    se3_targets.append(se3_target)
+    # se3_target = SE3.Ty(-0.28) * se3_target
+    # se3_targets.append(se3_target)
 
-    se3_target = SE3.Tx(0.28) * se3_target
-    se3_targets.append(se3_target)
+    # se3_target = SE3.Tx(0.28) * se3_target
+    # se3_targets.append(se3_target)
 
-    se3_target = SE3.Ty(0.28) * se3_target
-    se3_targets.append(se3_target)
+    # se3_target = SE3.Ty(0.28) * se3_target
+    # se3_targets.append(se3_target)
 
-    se3_target = SE3.Tx(-0.28) * se3_target
-    se3_targets.append(se3_target)
+    # se3_target = SE3.Tx(-0.28) * se3_target
+    # se3_targets.append(se3_target)
 
-    se3_target = SE3.Tz(-Z_HOVER_OFFSET) * se3_target
-    se3_targets.append(se3_target)
+    # se3_target = SE3.Tz(-Z_HOVER_OFFSET) * se3_target
+    # se3_targets.append(se3_target)
 
     # print("q_start", q_start)
     print("se3_start", se3_start)

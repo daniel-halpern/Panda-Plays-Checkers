@@ -19,7 +19,7 @@ BOARD_STL = (
 
 EE_OFFSET = 0.015
 Z_HOVER_OFFSET = 0.03
-TABLE_Z_OFFSET = 0.01275
+TABLE_Z_OFFSET = 0
 
 DEFAULT_VEL_FACTOR = 0.02
 DEFAULT_ACC_FACTOR = 0.01
@@ -28,7 +28,7 @@ DEFAULT_JER_FACTOR = 0.05
 TRAJECTORY_TIME_DELTA = 0.01
 
 GRIPPER_OPEN = 0.04
-GRIPPER_CLOSE = 0.0275
+GRIPPER_CLOSE = 0.027
 
 q_trajs: list[list[np.ndarray]] = []
 
@@ -116,7 +116,7 @@ def main():
     )
 
     has_visualizer = True
-    run_on_real = False
+    run_on_real = True
 
     q_start = np.array(protocol.HOME_JOINT_POSITIONS)
 
@@ -124,10 +124,9 @@ def main():
         has_visualizer, run_on_real, panda_rtb_model, q_start
     )  # None: this station's miniPC
 
+    gripper = None
     if run_on_real:
         gripper = Gripper()
-    else:
-        gripper = None
 
     # HACK: Stop the rendering thread and add custom model
     # Restarts the rendering thread afterwards
@@ -157,7 +156,9 @@ def main():
         gripper.move(GRIPPER_OPEN, 0.1)
 
     se3_start = panda_rtb_model.fkine(q_start)
-    se3_home = SE3.Tx(0.15) * se3_start
+    R_down = (SE3.Rz(0.0) * SE3.Rx(np.pi)).R
+    # se3_home = SE3.Tx(0.15) * se3_start
+    se3_home = SE3.Rt(R_down, [0.45, 0, 0.5])
 
     add_trajectory(
         panda_rtb_model,
@@ -171,17 +172,6 @@ def main():
 
     print("se3_start", panda_rtb_model.fkine(q_start))
     print("se3_targets", [panda_rtb_model.fkine(q[-1]) for q in q_trajs])
-
-    # q_full, dt = calculate_trajectories(
-    #     q_start,
-    #     se3_start,
-    #     [se3_target],
-    #     DEFAULT_VEL_FACTOR,
-    #     DEFAULT_ACC_FACTOR,
-    #     DEFAULT_JER_FACTOR,
-    #     panda_rtb_model,
-    # )
-
     q_full = np.vstack(q_trajs)
 
     if robot.visualizer:
@@ -205,9 +195,7 @@ def main():
 
     # first lower to hover height, at the middle of the board
     R_down = (SE3.Rz(0.0) * SE3.Rx(np.pi)).R
-    se3_target = SE3.Rt(
-        R_down, [0.475, 0, -TABLE_Z_OFFSET + 0.05 + EE_OFFSET + Z_HOVER_OFFSET]
-    )
+    se3_target = SE3.Rt(R_down, [0.45, 0, 0.05 + EE_OFFSET + Z_HOVER_OFFSET])
 
     if pickup_coordinate_str[0] <= "d":
         se3_target = (
@@ -247,15 +235,6 @@ def main():
     print("se3_start", panda_rtb_model.fkine(q_start))
     print("se3_targets", [panda_rtb_model.fkine(q[-1]) for q in q_trajs])
 
-    # q_full, dt = calculate_trajectories(
-    #     q_start,
-    #     se3_start,
-    #     se3_targets,
-    #     DEFAULT_VEL_FACTOR,
-    #     DEFAULT_ACC_FACTOR,
-    #     DEFAULT_JER_FACTOR,
-    #     panda_rtb_model,
-    # )
     q_full = np.vstack(q_trajs)
     q_trajs.clear()
     robot.run_joint_trajectory(q_full, TRAJECTORY_TIME_DELTA)

@@ -1,11 +1,28 @@
-import numpy as np
+from os import read
+import re
 
 from checker_panda.checker_robot import CheckerRobot
-from spatialmath import SE3
 
 GRIPPER_OPEN = 0.04
 GRIPPER_CLOSE = 0.027
 DEFAULT_GRIPPER_SPEED = 0.1
+
+
+def read_chess_coordinate(prompt="Enter a chessboard coordinate (e.g. a5): ") -> str:
+    """Prompt until the user enters a valid square (a-h followed by 1-8), or q"""
+    pattern = re.compile(r"^[a-h][1-8]$")
+
+    while True:
+        raw = input(prompt).strip().lower()
+
+        if raw[0] == "q":
+            return "q"
+
+        if pattern.fullmatch(raw):
+            print(f"User input: '{raw}'")
+            return raw
+
+        print(f"Invalid input '{raw}'. Use a letter a-h followed by a number 1-8.")
 
 
 def main() -> CheckerRobot:
@@ -17,15 +34,31 @@ def main() -> CheckerRobot:
         GRIPPER_OPEN, DEFAULT_GRIPPER_SPEED, sim_prompt=False, real_prompt=False
     )
 
-    # define and add a target point, the method will compute the trajectory and add it
-    # to the queue, you can also adjust the velocity, acceleration, and jerk for the
-    # trajectories
-    se3_board_centre = SE3(0.45, 0, 0.05) * SE3.Rx(np.pi)
-    robot.add_trajectory(se3_board_centre)
+    pattern = re.compile(r"^[a-h][1-8]$")
 
-    # after adding enough trajectories, run them use sim_prompt and real_prompt to
-    # control whether you want confimation before running
-    robot.run_joint_trajectories(sim_prompt=True, real_prompt=True)
+    while True:
+        coord = read_chess_coordinate(
+            "Enter a chessboard coordinate to pickup checker (e.g. a5): "
+        )
+
+        if coord == "q":
+            break
+
+        robot.move_to_coord(coord, x_offset=0, y_offset=0, relative_vel_factor=0.04)
+        robot.pickup_checker_piece()
+
+        coord = read_chess_coordinate(
+            "Enterr a chessboard coordinate to place checker (e.g. a5): "
+        )
+
+        if coord == "q":
+            break
+
+        robot.move_to_coord(coord, x_offset=0, y_offset=0, relative_vel_factor=0.04)
+        robot.release_checker_piece()
+
+        robot.add_trajectory(robot.se3_home, 0.06)
+        robot.run_joint_trajectories(False, False)
 
     input("Movement completed, press [Enter] to quit")
 

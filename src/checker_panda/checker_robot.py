@@ -2,6 +2,7 @@ import threading
 import numpy as np
 import roboticstoolbox as rtb
 import spatialgeometry as sg
+import re
 
 from pathlib import Path
 from spatialmath import SE3
@@ -22,10 +23,15 @@ BOARD_STL = (
     / "checker_board_support.stl"
 ).resolve()
 
-TABLE_Z_OFFSET = 0
+TABLE_Z_OFFSET = -0.0123
+SUPPORT_Z_OFFSET = 0.05
+BOARD_THICKNESS = 0.0025
+PICKUP_Z = TABLE_Z_OFFSET + SUPPORT_Z_OFFSET + BOARD_THICKNESS + 0.01
+HOVER_Z_OFFSET = 0.03
 
 GRIPPER_OPEN = 0.04
 GRIPPER_CLOSE = 0.027
+DEFAULT_GRIPPER_SPEED = 0.1
 
 DEFAULT_VEL_FACTOR = 0.02
 DEFAULT_ACC_FACTOR = 0.01
@@ -44,11 +50,11 @@ class CheckerRobot:
     real_robot: FrankaJointTrajectoryController | None
     visualizer: RtbVisualizer | None
     gripper: Gripper | None
-    board: sg.Mesh
     se3_home: SE3
     q_current: np.ndarray
     q_trajs: list[list[np.ndarray]]  # trajectory queue
     TRAJECTORY_TIME_DELTA: float = 0.01
+    se3_board_centre: SE3 = SE3(0.475, 0, PICKUP_Z + HOVER_Z_OFFSET) * SE3.Rx(np.pi)
 
     def __init__(
         self,
@@ -60,6 +66,9 @@ class CheckerRobot:
         q_start = np.array(protocol.HOME_JOINT_POSITIONS)
 
         self.panda_rtb_model = rtb.models.Panda()
+        self.real_robot = None
+        self.visualizer = None
+        self.gripper = None
 
         R_down = (SE3.Rz(0.0) * SE3.Rx(np.pi)).R
         self.se3_home = SE3.Rt(R_down, [0.45, 0, 0.5])
@@ -68,23 +77,20 @@ class CheckerRobot:
 
         # ip_address is the station's miniPC (the robot server), not the robot;
         # None means the default, 192.168.1.100 or $CSC376_ROBOT_HOST.
-        self.real_robot = None
-        self.gripper = None
         if run_on_real:
             self.real_robot = FrankaJointTrajectoryController(ip_address)
             q_start = self.real_robot.get_current_joint_positions()
 
             self.gripper = Gripper()
 
-        self.visualizer = None
         if has_visualizer:
             self.visualizer = RtbVisualizer(
                 self.panda_rtb_model, q_start, real_robot=self.real_robot
             )
 
-            self.board = sg.Mesh(
+            board = sg.Mesh(
                 str(BOARD_STL),
-                pose=SE3(0.475, 0.0, -TABLE_Z_OFFSET),
+                pose=SE3(0.475, 0.0, TABLE_Z_OFFSET),
                 scale=0.001,
                 color=(0.0, 1.0, 1.0, 1.0),
             )
@@ -95,7 +101,8 @@ class CheckerRobot:
             viz = self.visualizer
             viz._is_render_running = False
             viz._rtb_rendering_thread.join()
-            viz.env.add_shape(self.board)
+            viz.env.add_shape(board)
+            viz.env.set_camera_pose([0.5, -0.5, 1], [0.475, 0, 0.05])
             viz._is_render_running = True
             viz._rtb_rendering_thread = threading.Thread(
                 target=viz._RtbVisualizer__run_render_loop, daemon=True
@@ -134,6 +141,7 @@ class CheckerRobot:
 
         call run_joint_trajectories to run the trajectories in the queue
         """
+        print("se3_target: ", se3_target)
         motion_generator = RuckigMotionGenerator()
         if not self.q_trajs:
             q_start = self.q_current
@@ -209,13 +217,14 @@ class CheckerRobot:
     def move_to_coord(
         self,
         coord_str: str,
-        x_offset: float,
-        y_offset: float,
+        x_offset: float = 0,
+        y_offset: float = 0,
         relative_vel_factor: float = DEFAULT_VEL_FACTOR,
         relative_acc_factor: float = DEFAULT_ACC_FACTOR,
         relative_jerk_factor: float = DEFAULT_JER_FACTOR,
     ) -> None:
         """
+        During hover state!
         move end-effector to the given chessboard coordinate, with the given velocity,
         acceleration, and jerk factor
 
@@ -223,10 +232,73 @@ class CheckerRobot:
 
         chessboard coordinate goes from a1 to h8
         """
+        pattern = re.compile(r"^[a-h][1-8]$")
+        coord = coord_str.strip().lower()
+
+        if not pattern.fullmatch(coord):
+            print("Invalid coordinate input")
+            return
+
+        if coord[0] <= "d":
+            se3_target = (
+                SE3.Ty(0.04 * (ord(coord[0]) - ord("d")) - 0.02) * self.se3_board_centre
+            )
+        else:
+            se3_target = (
+                SE3.Ty(0.04 * (ord(coord[0]) - ord("e")) + 0.02) * self.se3_board_centre
+            )
+
+        if int(coord[1]) <= 4:
+            se3_target = SE3.Tx(0.04 * (4 - int(coord[1])) + 0.02) * se3_target
+        else:
+            se3_target = SE3.Tx(0.04 * (5 - int(coord[1])) - 0.02) * se3_target
+
+        # se3_target = SE3.Tx(x_offset) * se3_target
+        # se3_target = SE3.Ty(y_offset) * se3_target
+
+        self.add_trajectory(
+            se3_target, relative_vel_factor, relative_acc_factor, relative_jerk_factor
+        )
+
+        self.run_joint_trajectories()
+
         return
 
     def pickup_checker_piece(self) -> None:
+        if self.q_trajs:
+            print("There are trajectories not finished, cannot run this")
+            return
+
+        se3_current = self.panda_rtb_model.fkine(self.q_current)
+        se3_target = SE3.Tz(-HOVER_Z_OFFSET) * se3_current
+
+        self.add_trajectory(se3_target)
+        self.run_joint_trajectories(sim_prompt=False, real_prompt=False)
+
+        self.move_gripper(GRIPPER_CLOSE, DEFAULT_GRIPPER_SPEED, False, False)
+
+        se3_target = SE3.Tz(HOVER_Z_OFFSET) * se3_target
+
+        self.add_trajectory(se3_target)
+        self.run_joint_trajectories(False, False)
+
         return
 
     def release_checker_piece(self) -> None:
+        if self.q_trajs:
+            print("There are trajectories not finished, cannot run this")
+            return
+
+        se3_current = self.panda_rtb_model.fkine(self.q_current)
+        se3_target = SE3.Tz(-HOVER_Z_OFFSET) * se3_current
+
+        self.add_trajectory(se3_target)
+        self.run_joint_trajectories(sim_prompt=False, real_prompt=False)
+
+        self.move_gripper(GRIPPER_OPEN, DEFAULT_GRIPPER_SPEED, False, False)
+
+        se3_target = SE3.Tz(HOVER_Z_OFFSET) * se3_target
+
+        self.add_trajectory(se3_target)
+        self.run_joint_trajectories(False, False)
         return

@@ -1,6 +1,4 @@
 import threading
-import re
-from csc376_franky import motion_generator
 import numpy as np
 import roboticstoolbox as rtb
 import spatialgeometry as sg
@@ -29,6 +27,10 @@ TABLE_Z_OFFSET = 0
 GRIPPER_OPEN = 0.04
 GRIPPER_CLOSE = 0.027
 
+DEFAULT_VEL_FACTOR = 0.02
+DEFAULT_ACC_FACTOR = 0.01
+DEFAULT_JER_FACTOR = 0.05
+
 
 class CheckerRobot:
     """
@@ -41,11 +43,12 @@ class CheckerRobot:
     panda_rtb_model: rtb.models.Panda
     real_robot: FrankaJointTrajectoryController | None
     visualizer: RtbVisualizer | None
-    gripper: Gripper
+    gripper: Gripper | None
     board: sg.Mesh
     se3_home: SE3
     q_current: np.ndarray
-    q_trajs: list[list[np.ndarray]]
+    q_trajs: list[list[np.ndarray]]  # trajectory queue
+    TRAJECTORY_TIME_DELTA: float = 0.01
 
     def __init__(
         self,
@@ -66,6 +69,7 @@ class CheckerRobot:
         # ip_address is the station's miniPC (the robot server), not the robot;
         # None means the default, 192.168.1.100 or $CSC376_ROBOT_HOST.
         self.real_robot = None
+        self.gripper = None
         if run_on_real:
             self.real_robot = FrankaJointTrajectoryController(ip_address)
             q_start = self.real_robot.get_current_joint_positions()
@@ -85,6 +89,9 @@ class CheckerRobot:
                 color=(0.0, 1.0, 1.0, 1.0),
             )
 
+            # HACK: Stop the rendering thread and add custom model
+            # Restarts the rendering thread afterwards
+            # Your IDE may not like this, as it forcably uses private methods. Fuck your IDE, it works
             viz = self.visualizer
             viz._is_render_running = False
             viz._rtb_rendering_thread.join()
@@ -118,27 +125,29 @@ class CheckerRobot:
     def add_trajectory(
         self,
         se3_target: SE3,
-        relative_vel_factor,
-        relative_acc_factor,
-        relative_jerk_factor,
+        relative_vel_factor: float = DEFAULT_VEL_FACTOR,
+        relative_acc_factor: float = DEFAULT_ACC_FACTOR,
+        relative_jerk_factor: float = DEFAULT_JER_FACTOR,
     ) -> None:
         """
-        add a new trajectory to the current trajectories
+        Takes a target point, compute the trajectory and add it to the trajectory queue
+
+        call run_joint_trajectories to run the trajectories in the queue
         """
         motion_generator = RuckigMotionGenerator()
-        if not q_trajs:
+        if not self.q_trajs:
             q_start = self.q_current
         else:
             q_start = self.q_trajs[-1][-1]
 
         se3_start = self.panda_rtb_model.fkine(q_start)
-        cartesian_traj, dt = motion_generator.calculate_cartesian_pose_trajectory(
+        cartesian_traj = motion_generator.calculate_cartesian_pose_trajectory(
             se3_start,
             se3_target,
             relative_vel_factor,
             relative_acc_factor,
             relative_jerk_factor,
-        )
+        )[0]
         q_traj = motion_generator.cartesian_pose_to_joint_trajectory(
             self.panda_rtb_model, q_start, cartesian_traj
         )
@@ -146,28 +155,55 @@ class CheckerRobot:
 
         return
 
-    def run_joint_trajectory(
-        self, sim_prompt: bool = False, real_prompt: bool = False
+    def run_joint_trajectories(
+        self, sim_prompt: bool = False, real_prompt: bool = True
     ) -> None:
         """
         run the trajectories in the trajectory queue
         prompt booleans controls whether it will ask for confirmation before execution or not
         """
+        if self.visualizer:
+            if sim_prompt:
+                input("Press [Enter] to run the trajectories in visualizer\n")
+            for q_traj in self.q_trajs:
+                self.visualizer.run_joint_trajectory(q_traj, self.TRAJECTORY_TIME_DELTA)
+        if self.real_robot:
+            if real_prompt:
+                input("Press [Enter} to run on the REAL robot\n")
+            for q_traj in self.q_trajs:
+                self.real_robot.run_joint_trajectory(q_traj, self.TRAJECTORY_TIME_DELTA)
+
+        self.q_trajs.clear()
+        self.q_current = self.get_current_joint_positions()
         return
 
     def move_gripper(
-        self, target_width: float, speed: float, sim_prompt: bool, real_prompt: bool
+        self,
+        target_width: float,
+        speed: float,
+        sim_prompt: bool = False,
+        real_prompt: bool = True,
     ) -> None:
         """
         move the gripper to the target_width with the given speed
         prompt booleans controls whether it will ask for confirmation before execution or not
         """
+        if self.visualizer:
+            if sim_prompt:
+                input("Press [Enter] to move the gripper in visualizer\n")
+            self.visualizer.move_gripper(target_width, speed)
+        if self.gripper is not None:
+            if real_prompt:
+                input("Press [Enter] to move the gripper on the REAL robot\n")
+            self.gripper.move(target_width, speed)
         return
 
     def reset_position(self) -> None:
         """
         return to the defined defualt position (where the camera takes photo and waits for next instruction
         """
+        self.add_trajectory(self.se3_home)
+        self.run_joint_trajectories()
         return
 
     def move_to_coord(
@@ -175,9 +211,9 @@ class CheckerRobot:
         coord_str: str,
         x_offset: float,
         y_offset: float,
-        relative_vel_factor,
-        relative_acc_factor,
-        relative_jerk_factor,
+        relative_vel_factor: float = DEFAULT_VEL_FACTOR,
+        relative_acc_factor: float = DEFAULT_ACC_FACTOR,
+        relative_jerk_factor: float = DEFAULT_JER_FACTOR,
     ) -> None:
         """
         move end-effector to the given chessboard coordinate, with the given velocity,

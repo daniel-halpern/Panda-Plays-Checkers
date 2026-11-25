@@ -6,6 +6,9 @@ dependencies = [
     "rtb-data @ git+https://github.com/jbkahrs/robotics-toolbox-python-csc376.git#subdirectory=rtb-data",
     "roboticstoolbox-python[swift] @ git+https://github.com/jbkahrs/robotics-toolbox-python-csc376.git",
     "csc376-franky[planning] @ git+https://github.com/jbkahrs/robotics-toolbox-python-csc376.git#subdirectory=robot-interface",
+    "opencv-python",
+    "pydraughts",
+    "pyrealsense2; sys_platform == 'linux'",
 ]
 
 [build-system]

@@ -151,6 +151,16 @@ def draw_game(board_view, watcher, left_right, top_bottom):
     return picture
 
 
+def show_windows(image, watcher, left_right, top_bottom):
+    """Show the camera picture and the flattened board with the game drawn on.
+    Flipping only changes what's shown. The game still reads the camera picture the right way round."""
+    camera_view, board_view = annotate(flip(image, left_right, top_bottom))
+    cv2.putText(camera_view, watcher.status, (20, 700), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 255), 2)
+    cv2.imshow("camera", camera_view)
+    if board_view is not None:
+        cv2.imshow("board", draw_game(board_view, watcher, left_right, top_bottom))
+
+
 def main():
     """Watch a game played by hand under the camera and print each move as it's made.
     Play both sides yourself for now. Later the robot makes the light side's moves."""
@@ -165,13 +175,7 @@ def main():
         message = watcher.look(image)
         if message is not None:
             print(message)
-
-        # Flipping only changes what's shown. The game still reads the camera picture the right way round.
-        camera_view, board_view = annotate(flip(image, left_right, top_bottom))
-        cv2.putText(camera_view, watcher.status, (20, 700), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 255), 2)
-        cv2.imshow("camera", camera_view)
-        if board_view is not None:
-            cv2.imshow("board", draw_game(board_view, watcher, left_right, top_bottom))
+        show_windows(image, watcher, left_right, top_bottom)
 
         key = cv2.waitKey(1)
         if key == ord("h"):

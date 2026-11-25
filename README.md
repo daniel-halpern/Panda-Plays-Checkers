@@ -9,22 +9,15 @@ source .venv/bin/activate
 python3 -m pip isntall -U pip
 
 # install dependencies
+pip install -e .
+```
+
+(optional: install server for testing purposes)
+```bash
 git clone https://github.com/jbkahrs/robotics-toolbox-python-csc376.git
-
-cd robotics-toolbox-python-csc376/rtb-data
-python3 -m pip install -e .
-
-cd robotics-toolbox-python-csc376/
-python3 -m pip install -e ".[swift]"
-
-cd robotics-toolbox-python-csc376/robot-interface
-python3 -m pip install -e ".[planning]"
 
 # install server for testing (not required)
 cd robotics-toolbox-python-csc376/robot-interface/server
-python3 -m pip install -e .
-
-# install this project (at repo root)
 python3 -m pip install -e .
 ```
 

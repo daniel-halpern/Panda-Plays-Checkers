@@ -26,6 +26,13 @@ def read_squares(game):
     return squares
 
 
+def king_squares(game):
+    """The squares that hold a king. The game remembers these even though the camera can't see them."""
+    _, white_part, black_part = game.fen.split(":")
+    pieces = white_part[1:].split(",") + black_part[1:].split(",")
+    return {int(piece[1:]) for piece in pieces if piece.startswith("K")}
+
+
 def whose_turn(game):
     return "human" if game.turn == HUMAN else "robot"
 

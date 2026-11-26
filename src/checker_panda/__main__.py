@@ -6,7 +6,9 @@ from math import ceil
 GRIPPER_OPEN = 0.04
 GRIPPER_SPEED = 0.1
 
-map_x = {    
+VELOCITY_FACTOR = 0.06
+
+map_x = {
     5: "H",
     1: "G",
     6: "F",
@@ -83,7 +85,7 @@ def main() -> CheckerRobot:
     v.wait_for_start()  # ensure board is set up
 
     while not game.is_over():  # main game loop
-        robot.reset_position()
+        robot.reset_position(relative_vel_factor=VELOCITY_FACTOR)
         robot.move_gripper(
             GRIPPER_OPEN, GRIPPER_SPEED, sim_prompt=False, real_prompt=False
         )
@@ -94,10 +96,14 @@ def main() -> CheckerRobot:
         robot_move = game.legal_moves()[0]
         coord_str = vision_to_move(robot_move)
 
-        robot.move_to_coord(coord_str[0], relative_vel_factor = 0.06)  # move to old pos
+        robot.move_to_coord(
+            coord_str[0], relative_vel_factor=VELOCITY_FACTOR
+        )  # move to old pos
         robot.pickup_checker_piece()
 
-        robot.move_to_coord(coord_str[1], relative_vel_factor = 0.06)  # move to new pos
+        robot.move_to_coord(
+            coord_str[1], relative_vel_factor=VELOCITY_FACTOR
+        )  # move to new pos
         robot.release_checker_piece()
 
     # exit process

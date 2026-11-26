@@ -6,7 +6,7 @@ The goal of this project is to integrate OpenCV with Franka Panda, such that it 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python3 -m pip isntall -U pip
+python3 -m pip install -U pip
 
 # install dependencies
 pip install -e .

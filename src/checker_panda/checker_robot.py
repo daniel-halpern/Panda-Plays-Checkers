@@ -32,6 +32,7 @@ HOVER_Z_OFFSET = 0.03
 GRIPPER_OPEN = 0.04
 GRIPPER_CLOSE = 0.027
 DEFAULT_GRIPPER_SPEED = 0.1
+DEFAULT_GRIPPER_GRASP_FORCE = 10
 
 DEFAULT_VEL_FACTOR = 0.02
 DEFAULT_ACC_FACTOR = 0.01
@@ -251,19 +252,19 @@ class CheckerRobot:
 
         if coord[0] <= "d":
             se3_target = (
-                SE3.Ty(0.039 * (ord(coord[0]) - ord("d")) - 0.02)
+                SE3.Ty(0.039 * (ord(coord[0]) - ord("d")) - 0.0195)
                 * self.se3_board_centre
             )
         else:
             se3_target = (
-                SE3.Ty(0.039 * (ord(coord[0]) - ord("e")) + 0.02)
+                SE3.Ty(0.039 * (ord(coord[0]) - ord("e")) + 0.0195)
                 * self.se3_board_centre
             )
 
         if int(coord[1]) <= 4:
-            se3_target = SE3.Tx(0.039 * (4 - int(coord[1])) + 0.02) * se3_target
+            se3_target = SE3.Tx(0.039 * (4 - int(coord[1])) + 0.0195) * se3_target
         else:
-            se3_target = SE3.Tx(0.039 * (5 - int(coord[1])) - 0.02) * se3_target
+            se3_target = SE3.Tx(0.039 * (5 - int(coord[1])) - 0.0195) * se3_target
 
         se3_target = SE3.Tx(x_offset) * se3_target
         se3_target = SE3.Ty(y_offset) * se3_target
@@ -276,6 +277,28 @@ class CheckerRobot:
 
         return
 
+    def gripper_open(self) -> None:
+        self.move_gripper(GRIPPER_OPEN, DEFAULT_GRIPPER_SPEED, False, False)
+        return
+
+    def gripper_grasp(
+        self,
+        target_width: float,
+        speed: float,
+        force: float = DEFAULT_GRIPPER_GRASP_FORCE,
+        sim_prompt: bool = False,
+        real_prompt: bool = True,
+    ) -> bool:
+        if self.visualizer:
+            if sim_prompt:
+                input("Press [Enter] to move the gripper in visualizer\n")
+            self.visualizer.move_gripper(target_width, speed)
+        if self.gripper is not None:
+            if real_prompt:
+                input("Press [Enter] to move the gripper on REAL robot\n")
+            return self.gripper.grasp(target_width, speed, force)
+        return True
+
     def pickup_checker_piece(self) -> None:
         if self.q_trajs:
             print("There are trajectories not finished, cannot run this")
@@ -287,8 +310,7 @@ class CheckerRobot:
         self.add_trajectory(se3_target)
         self.run_joint_trajectories(sim_prompt=False, real_prompt=False)
 
-        # self.move_gripper(GRIPPER_CLOSE, DEFAULT_GRIPPER_SPEED, False, False)
-        self.gripper.grasp(GRIPPER_CLOSE, DEFAULT_GRIPPER_SPEED, 10)
+        self.gripper_grasp(GRIPPER_CLOSE, DEFAULT_GRIPPER_SPEED)
 
         se3_target = SE3.Tz(HOVER_Z_OFFSET) * se3_target
 
@@ -308,7 +330,7 @@ class CheckerRobot:
         self.add_trajectory(se3_target)
         self.run_joint_trajectories(sim_prompt=False, real_prompt=False)
 
-        self.move_gripper(GRIPPER_OPEN, DEFAULT_GRIPPER_SPEED, False, False)
+        self.gripper_open()
 
         se3_target = SE3.Tz(HOVER_Z_OFFSET) * se3_target
 

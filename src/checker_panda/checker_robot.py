@@ -206,11 +206,21 @@ class CheckerRobot:
             self.gripper.move(target_width, speed)
         return
 
-    def reset_position(self) -> None:
+    def reset_position(
+        self,
+        relative_vel_factor: float = DEFAULT_VEL_FACTOR,
+        relative_acc_factor: float = DEFAULT_ACC_FACTOR,
+        relative_jerk_factor: float = DEFAULT_JER_FACTOR,
+    ) -> None:
         """
         return to the defined defualt position (where the camera takes photo and waits for next instruction
         """
-        self.add_trajectory(self.se3_home)
+        self.add_trajectory(
+            self.se3_home,
+            relative_vel_factor,
+            relative_acc_factor,
+            relative_jerk_factor,
+        )
         self.run_joint_trajectories()
         return
 
@@ -255,8 +265,8 @@ class CheckerRobot:
         else:
             se3_target = SE3.Tx(0.039 * (5 - int(coord[1])) - 0.02) * se3_target
 
-        # se3_target = SE3.Tx(x_offset) * se3_target
-        # se3_target = SE3.Ty(y_offset) * se3_target
+        se3_target = SE3.Tx(x_offset) * se3_target
+        se3_target = SE3.Ty(y_offset) * se3_target
 
         self.add_trajectory(
             se3_target, relative_vel_factor, relative_acc_factor, relative_jerk_factor

@@ -11,7 +11,7 @@ from board import CELL
 from board_state import (OWNER, STILL_FRAMES, find_board_pieces, find_way, label_squares, square_number,
                          still_reading, turn_square)
 from live_check import annotate
-from moves import HUMAN, ROBOT, new_game, read_squares, whose_turn, find_move
+from moves import HUMAN, ROBOT, new_game, read_squares, king_squares, whose_turn, find_move
 
 
 def why_not_start(pieces):
@@ -111,7 +111,7 @@ def draw_game(board_view, watcher, left_right, top_bottom):
     and draw the last move.
     A red cross is a piece the game doesn't have there. A ring is a piece the game has there but the camera
     can't see, in the colour it should be. Fix those and the board is back to the game's position.
-    The green arrow is the last move the game accepted.
+    The green arrow is the last move the game accepted. A gold K marks each king.
     If the board view is shown flipped, the marks are flipped too so they stay on the right squares."""
     if watcher.way is None or watcher.pieces is None:
         return board_view
@@ -143,6 +143,11 @@ def draw_game(board_view, watcher, left_right, top_bottom):
                 ring = (0, 0, 0) if should_be == "human" else (255, 255, 255)
                 cv2.circle(picture, (x, y), 30, (0, 255, 255), 10)
                 cv2.circle(picture, (x, y), 30, ring, 6)
+
+    for number in king_squares(watcher.game):
+        x, y = centres[number]
+        cv2.putText(picture, "K", (x - 14, y + 14), cv2.FONT_HERSHEY_SIMPLEX, 1.3, (0, 0, 0), 8)
+        cv2.putText(picture, "K", (x - 14, y + 14), cv2.FONT_HERSHEY_SIMPLEX, 1.3, (0, 215, 255), 3)
 
     if watcher.game.move_stack:
         steps = [centres[number] for number in watcher.game.move_stack[-1].steps_move]

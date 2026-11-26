@@ -1,3 +1,12 @@
+#the glue
+2026-11-26:
+- [] remove all the prompts
+- [] speed this up!!!!
+- [] fix program not waiting for human to play
+- [] implement discard logic
+- [] figure out discard pile
+
+
 # Input
 
 2026-11-18:

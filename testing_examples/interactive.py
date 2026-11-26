@@ -4,7 +4,7 @@ import re
 from checker_panda.checker_robot import CheckerRobot
 
 GRIPPER_OPEN = 0.04
-GRIPPER_CLOSE = 0.027
+GRIPPER_CLOSE = 0.0275
 DEFAULT_GRIPPER_SPEED = 0.1
 
 
@@ -26,10 +26,10 @@ def read_chess_coordinate(prompt="Enter a chessboard coordinate (e.g. a5): ") ->
 
 
 def main() -> CheckerRobot:
-    robot = CheckerRobot(has_visualizer=True, run_on_real=False)
+    robot = CheckerRobot(has_visualizer=True, run_on_real=True)
 
     # resets the robot position
-    robot.reset_position()
+    # robot.reset_position()
     robot.move_gripper(
         GRIPPER_OPEN, DEFAULT_GRIPPER_SPEED, sim_prompt=False, real_prompt=False
     )

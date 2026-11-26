@@ -178,7 +178,7 @@ class CheckerRobot:
                 self.visualizer.run_joint_trajectory(q_traj, self.TRAJECTORY_TIME_DELTA)
         if self.real_robot:
             if real_prompt:
-                input("Press [Enter} to run on the REAL robot\n")
+                input("Press [Enter] to run on the REAL robot\n")
             for q_traj in self.q_trajs:
                 self.real_robot.run_joint_trajectory(q_traj, self.TRAJECTORY_TIME_DELTA)
 

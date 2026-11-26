@@ -10,6 +10,9 @@ python3 -m pip install -U pip
 
 # install dependencies
 pip install -e .
+
+# install the project without dependencies (on lab machine)
+pip install --no-deps -e .
 ```
 
 (optional: install server for testing purposes)

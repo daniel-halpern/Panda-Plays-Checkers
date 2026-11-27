@@ -14,7 +14,7 @@ PICKUP_Z = TABLE_Z_OFFSET + SUPPORT_Z_OFFSET + BOARD_THICKNESS + 0.015
 
 
 def main() -> CheckerRobot:
-    robot = CheckerRobot(has_visualizer=True, run_on_real=True)
+    robot = CheckerRobot(has_visualizer=True, run_on_real=False)
 
     # resets the robot position
     robot.reset_position()

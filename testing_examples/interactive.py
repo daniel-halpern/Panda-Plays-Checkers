@@ -26,7 +26,7 @@ def read_chess_coordinate(prompt="Enter a chessboard coordinate (e.g. a5): ") ->
 
 
 def main() -> CheckerRobot:
-    robot = CheckerRobot(has_visualizer=True, run_on_real=True)
+    robot = CheckerRobot(has_visualizer=True, run_on_real=False)
 
     # resets the robot position
     # robot.reset_position()

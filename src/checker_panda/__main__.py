@@ -1,6 +1,10 @@
+from draughts import engine
+from draughts.engines.hub import HubEngine
+
 from checker_panda.checker_robot import CheckerRobot
 from checker_panda.vision import CheckerVision
 import draughts
+import draughts.engine
 from math import ceil
 
 GRIPPER_OPEN = 0.04
@@ -18,6 +22,8 @@ map_x = {
     0: "B",
     4: "A",
 }
+engine = HubEngine(["scan.exe", "hub"])
+engine.init()
 
 
 def read_squares(game):
@@ -79,9 +85,9 @@ def main() -> CheckerRobot:
     robot.reset_position()
     robot.move_gripper(GRIPPER_OPEN, GRIPPER_SPEED, sim_prompt=False, real_prompt=False)
 
-    input("Movement completed, press [Enter] to quit")
+    # input("Movement completed, press [Enter] to quit")
 
-    game = draughts.Board(variant="english")
+    game = v.game
     v.wait_for_start()  # ensure board is set up
 
     while not game.is_over():  # main game loop
@@ -91,9 +97,9 @@ def main() -> CheckerRobot:
         )
 
         human_move = v.wait_for_move()  # convert StandardMove into Move
-        game.push(human_move)  # update table representation
 
         robot_move = game.legal_moves()[0]
+        robot_move = engine.play(game, engine.Limit(2), False).move
         coord_str = vision_to_move(robot_move)
 
         robot.move_to_coord(
@@ -108,6 +114,7 @@ def main() -> CheckerRobot:
 
     # exit process
     v.stop()
+    engine.quit()
     return robot
 
 

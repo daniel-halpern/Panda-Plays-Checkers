@@ -23,6 +23,10 @@ BOARD_STL = (
     / "checker_board_support.stl"
 ).resolve()
 
+STAND_STL = (
+    Path(__file__).parent / ".." / ".." / "cad_models" / "stl" / "flip_stand.stl"
+).resolve()
+
 TABLE_Z_OFFSET = -0.0123
 SUPPORT_Z_OFFSET = 0.05
 BOARD_THICKNESS = 0.0025
@@ -37,6 +41,9 @@ DEFAULT_GRIPPER_GRASP_FORCE = 10
 DEFAULT_VEL_FACTOR = 0.02
 DEFAULT_ACC_FACTOR = 0.01
 DEFAULT_JER_FACTOR = 0.05
+
+X_OFFSET = 0.005
+Y_OFFSET = -0.004
 
 
 class CheckerRobot:
@@ -55,7 +62,9 @@ class CheckerRobot:
     q_current: np.ndarray
     q_trajs: list[list[np.ndarray]]  # trajectory queue
     TRAJECTORY_TIME_DELTA: float = 0.01
-    se3_board_centre: SE3 = SE3(0.48, -0.004, PICKUP_Z + HOVER_Z_OFFSET) * SE3.Rx(np.pi)
+    se3_board_centre: SE3 = SE3(
+        0.475 + X_OFFSET, 0 + Y_OFFSET, PICKUP_Z + HOVER_Z_OFFSET
+    ) * SE3.Rx(np.pi)
 
     def __init__(
         self,
@@ -91,7 +100,14 @@ class CheckerRobot:
 
             board = sg.Mesh(
                 str(BOARD_STL),
-                pose=SE3(0.475, 0.0, TABLE_Z_OFFSET),
+                pose=SE3(0.475 + X_OFFSET, 0.0 + Y_OFFSET, TABLE_Z_OFFSET),
+                scale=0.001,
+                color=(0.0, 1.0, 1.0, 1.0),
+            )
+
+            flip_stand = sg.Mesh(
+                str(STAND_STL),
+                pose=SE3(0.475 + X_OFFSET, 0.2 + Y_OFFSET, TABLE_Z_OFFSET),
                 scale=0.001,
                 color=(0.0, 1.0, 1.0, 1.0),
             )
@@ -103,6 +119,7 @@ class CheckerRobot:
             viz._is_render_running = False
             viz._rtb_rendering_thread.join()
             viz.env.add_shape(board)
+            viz.env.add_shape(flip_stand)
             viz.env.set_camera_pose([0.5, -0.5, 1], [0.475, 0, 0.05])
             viz._is_render_running = True
             viz._rtb_rendering_thread = threading.Thread(
@@ -268,6 +285,7 @@ class CheckerRobot:
 
         se3_target = SE3.Tx(x_offset) * se3_target
         se3_target = SE3.Ty(y_offset) * se3_target
+        se3_target = se3_target * SE3.Rz(np.pi / 2)
 
         self.add_trajectory(
             se3_target, relative_vel_factor, relative_acc_factor, relative_jerk_factor

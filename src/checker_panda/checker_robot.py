@@ -26,7 +26,7 @@ BOARD_STL = (
 TABLE_Z_OFFSET = -0.0123
 SUPPORT_Z_OFFSET = 0.05
 BOARD_THICKNESS = 0.0025
-PICKUP_Z = TABLE_Z_OFFSET + SUPPORT_Z_OFFSET + BOARD_THICKNESS + 0.01
+PICKUP_Z = TABLE_Z_OFFSET + SUPPORT_Z_OFFSET + BOARD_THICKNESS + 0.015
 HOVER_Z_OFFSET = 0.03
 
 GRIPPER_OPEN = 0.04
@@ -54,7 +54,7 @@ class CheckerRobot:
     q_current: np.ndarray
     q_trajs: list[list[np.ndarray]]  # trajectory queue
     TRAJECTORY_TIME_DELTA: float = 0.01
-    se3_board_centre: SE3 = SE3(0.475, 0, PICKUP_Z + HOVER_Z_OFFSET) * SE3.Rx(np.pi)
+    se3_board_centre: SE3 = SE3(0.48, -0.004, PICKUP_Z + HOVER_Z_OFFSET) * SE3.Rx(np.pi)
 
     def __init__(
         self,
@@ -241,17 +241,19 @@ class CheckerRobot:
 
         if coord[0] <= "d":
             se3_target = (
-                SE3.Ty(0.04 * (ord(coord[0]) - ord("d")) - 0.02) * self.se3_board_centre
+                SE3.Ty(0.039 * (ord(coord[0]) - ord("d")) - 0.02)
+                * self.se3_board_centre
             )
         else:
             se3_target = (
-                SE3.Ty(0.04 * (ord(coord[0]) - ord("e")) + 0.02) * self.se3_board_centre
+                SE3.Ty(0.039 * (ord(coord[0]) - ord("e")) + 0.02)
+                * self.se3_board_centre
             )
 
         if int(coord[1]) <= 4:
-            se3_target = SE3.Tx(0.04 * (4 - int(coord[1])) + 0.02) * se3_target
+            se3_target = SE3.Tx(0.039 * (4 - int(coord[1])) + 0.02) * se3_target
         else:
-            se3_target = SE3.Tx(0.04 * (5 - int(coord[1])) - 0.02) * se3_target
+            se3_target = SE3.Tx(0.039 * (5 - int(coord[1])) - 0.02) * se3_target
 
         # se3_target = SE3.Tx(x_offset) * se3_target
         # se3_target = SE3.Ty(y_offset) * se3_target
@@ -275,7 +277,8 @@ class CheckerRobot:
         self.add_trajectory(se3_target)
         self.run_joint_trajectories(sim_prompt=False, real_prompt=False)
 
-        self.move_gripper(GRIPPER_CLOSE, DEFAULT_GRIPPER_SPEED, False, False)
+        # self.move_gripper(GRIPPER_CLOSE, DEFAULT_GRIPPER_SPEED, False, False)
+        self.gripper.grasp(GRIPPER_CLOSE, DEFAULT_GRIPPER_SPEED, 10)
 
         se3_target = SE3.Tz(HOVER_Z_OFFSET) * se3_target
 

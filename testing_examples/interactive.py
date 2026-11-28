@@ -1,4 +1,7 @@
 import re
+import argparse
+
+from numpy import real
 
 from checker_panda.checker_robot import CheckerRobot
 
@@ -24,13 +27,27 @@ def read_chess_coordinate(prompt="Enter a chessboard coordinate (e.g. a5): ") ->
         print(f"Invalid input '{raw}'. Use a letter a-h followed by a number 1-8.")
 
 
-def main() -> CheckerRobot:
-    robot = CheckerRobot(has_visualizer=True, run_on_real=False)
+def main(argv=None) -> CheckerRobot:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--no-sim", action="store_true", help="disable visulaizer")
+    ap.add_argument(
+        "--run-on-real", action="store_true", help="pass this to run on real panda"
+    )
+    ap.add_argument(
+        "--no-prompt", action="store_true", help="disable verification prompt"
+    )
+    args = ap.parse_args(argv)
+    robot = CheckerRobot(
+        has_visualizer=False if args.no_sim else True,
+        run_on_real=True if args.run_on_real else False,
+    )
+
+    real_prompt = False if args.no_prompt else True
 
     # resets the robot position
     # robot.reset_position()
     robot.move_gripper(
-        GRIPPER_OPEN, DEFAULT_GRIPPER_SPEED, sim_prompt=False, real_prompt=False
+        GRIPPER_OPEN, DEFAULT_GRIPPER_SPEED, sim_prompt=False, real_prompt=real_prompt
     )
 
     while True:
@@ -41,7 +58,13 @@ def main() -> CheckerRobot:
         if coord == "q":
             break
 
-        robot.move_to_coord(coord, x_offset=0, y_offset=0, relative_vel_factor=0.04)
+        robot.move_to_coord(
+            coord,
+            x_offset=0,
+            y_offset=0,
+            relative_vel_factor=0.04,
+            real_prompt=real_prompt,
+        )
         robot.pickup_checker_piece()
 
         coord = read_chess_coordinate(
@@ -51,11 +74,17 @@ def main() -> CheckerRobot:
         if coord == "q":
             break
 
-        robot.move_to_coord(coord, x_offset=0, y_offset=0, relative_vel_factor=0.04)
+        robot.move_to_coord(
+            coord,
+            x_offset=0,
+            y_offset=0,
+            relative_vel_factor=0.04,
+            real_prompt=real_prompt,
+        )
         robot.release_checker_piece()
 
         robot.add_trajectory(robot.se3_home, 0.06)
-        robot.run_joint_trajectories(False, False)
+        robot.run_joint_trajectories(False, real_prompt=real_prompt)
 
     input("Movement completed, press [Enter] to quit")
 

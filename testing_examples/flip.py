@@ -1,5 +1,6 @@
 import numpy as np
 import re
+import argparse
 
 from checker_panda.checker_robot import CheckerRobot
 from spatialmath import SE3
@@ -26,10 +27,24 @@ def read_chess_coordinate(prompt="Enter a chessboard coordinate (e.g. a5): ") ->
         print(f"Invalid input '{raw}'. Use a letter a-h followed by a number 1-8.")
 
 
-def main() -> CheckerRobot:
-    robot = CheckerRobot(has_visualizer=True, run_on_real=False)
+def main(argv=None) -> CheckerRobot:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--no-sim", action="store_true", help="disable visulaizer")
+    ap.add_argument(
+        "--run-on-real", action="store_true", help="pass this to run on real panda"
+    )
+    ap.add_argument(
+        "--no-prompt", action="store_true", help="disable verification prompt"
+    )
+    args = ap.parse_args(argv)
+    robot = CheckerRobot(
+        has_visualizer=False if args.no_sim else True,
+        run_on_real=True if args.run_on_real else False,
+    )
 
-    robot.reset_position(0.2)
+    real_prompt = False if args.no_prompt else True
+
+    robot.reset_position(0.2, real_prompt=real_prompt)
     robot.gripper_open()
 
     coord = read_chess_coordinate(

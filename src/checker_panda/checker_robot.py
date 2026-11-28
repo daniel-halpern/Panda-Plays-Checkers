@@ -112,6 +112,10 @@ class CheckerRobot:
                 color=(0.0, 1.0, 1.0, 1.0),
             )
 
+            checker_projection = sg.Cylinder(
+                radius=0.01375, length=0.006, color=(0.5, 1, 0.5, 0.5)
+            )
+
             # HACK: Stop the rendering thread and add custom model
             # Restarts the rendering thread afterwards
             # Your IDE may not like this, as it forcably uses private methods. Fuck your IDE, it works
@@ -120,6 +124,7 @@ class CheckerRobot:
             viz._rtb_rendering_thread.join()
             viz.env.add_shape(board)
             viz.env.add_shape(flip_stand)
+            viz.env.add_shape(checker_projection, callback=self.update_projection)
 
             for i in range(0, 8):
                 for j in range(0, 8):
@@ -144,6 +149,16 @@ class CheckerRobot:
         self.q_current = q_start
 
         return
+
+    def update_projection(self, simulation_time, _ui_values) -> SE3:
+        if self.visualizer is None:
+            return SE3()
+        end_effector_pose = self.panda_rtb_model.fkine(self.visualizer.q)
+        return SE3(
+            end_effector_pose.t[0],
+            end_effector_pose.t[1],
+            0.0524 + TABLE_Z_OFFSET + 0.003,
+        )
 
     def stop(self) -> None:
         if self.visualizer:
@@ -220,7 +235,7 @@ class CheckerRobot:
     def move_gripper(
         self,
         target_width: float,
-        speed: float,
+        speed: float = DEFAULT_GRIPPER_SPEED,
         sim_prompt: bool = False,
         real_prompt: bool = True,
     ) -> None:
@@ -243,6 +258,8 @@ class CheckerRobot:
         relative_vel_factor: float = DEFAULT_VEL_FACTOR,
         relative_acc_factor: float = DEFAULT_ACC_FACTOR,
         relative_jerk_factor: float = DEFAULT_JER_FACTOR,
+        sim_prompt: bool = False,
+        real_prompt: bool = True,
     ) -> None:
         """
         return to the defined defualt position (where the camera takes photo and waits for next instruction
@@ -253,7 +270,7 @@ class CheckerRobot:
             relative_acc_factor,
             relative_jerk_factor,
         )
-        self.run_joint_trajectories()
+        self.run_joint_trajectories(sim_prompt=sim_prompt, real_prompt=real_prompt)
         return
 
     def move_to_coord(
@@ -264,6 +281,8 @@ class CheckerRobot:
         relative_vel_factor: float = DEFAULT_VEL_FACTOR,
         relative_acc_factor: float = DEFAULT_ACC_FACTOR,
         relative_jerk_factor: float = DEFAULT_JER_FACTOR,
+        sim_prompt: bool = False,
+        real_prompt: bool = True,
     ) -> None:
         """
         During hover state!
@@ -305,7 +324,7 @@ class CheckerRobot:
             se3_target, relative_vel_factor, relative_acc_factor, relative_jerk_factor
         )
 
-        self.run_joint_trajectories()
+        self.run_joint_trajectories(sim_prompt=sim_prompt, real_prompt=real_prompt)
 
         return
 
@@ -316,7 +335,7 @@ class CheckerRobot:
     def gripper_grasp(
         self,
         target_width: float,
-        speed: float,
+        speed: float = DEFAULT_GRIPPER_SPEED,
         force: float = DEFAULT_GRIPPER_GRASP_FORCE,
         sim_prompt: bool = False,
         real_prompt: bool = True,

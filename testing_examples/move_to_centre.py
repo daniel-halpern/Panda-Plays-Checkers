@@ -1,3 +1,4 @@
+import argparse
 import numpy as np
 
 from checker_panda.checker_robot import CheckerRobot
@@ -7,18 +8,29 @@ GRIPPER_OPEN = 0.04
 GRIPPER_CLOSE = 0.027
 DEFAULT_GRIPPER_SPEED = 0.1
 
-TABLE_Z_OFFSET = -0.0123
-SUPPORT_Z_OFFSET = 0.05
-BOARD_THICKNESS = 0.0025
-PICKUP_Z = TABLE_Z_OFFSET + SUPPORT_Z_OFFSET + BOARD_THICKNESS + 0.015
 
+def main(argv=None) -> CheckerRobot:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--no-sim", action="store_true", help="disable visulaizer")
+    ap.add_argument(
+        "--run-on-real", action="store_true", help="pass this to run on real panda"
+    )
+    ap.add_argument(
+        "--no-prompt", action="store_true", help="disable verification prompt"
+    )
+    args = ap.parse_args(argv)
+    robot = CheckerRobot(
+        has_visualizer=False if args.no_sim else True,
+        run_on_real=True if args.run_on_real else False,
+    )
 
-def main() -> CheckerRobot:
-    robot = CheckerRobot(has_visualizer=True, run_on_real=False)
+    real_prompt = False if args.no_prompt else True
 
     # resets the robot position
-    robot.reset_position()
-    robot.move_gripper(0.05, DEFAULT_GRIPPER_SPEED, sim_prompt=False, real_prompt=False)
+    robot.reset_position(0.2, real_prompt=real_prompt)
+    robot.move_gripper(
+        0.05, DEFAULT_GRIPPER_SPEED, sim_prompt=False, real_prompt=real_prompt
+    )
 
     # define and add a target point, the method will compute the trajectory and add it
     # to the queue, you can also adjust the velocity, acceleration, and jerk for the

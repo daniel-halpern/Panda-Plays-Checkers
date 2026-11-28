@@ -1,4 +1,3 @@
-from os import read
 import re
 
 from checker_panda.checker_robot import CheckerRobot
@@ -33,8 +32,6 @@ def main() -> CheckerRobot:
     robot.move_gripper(
         GRIPPER_OPEN, DEFAULT_GRIPPER_SPEED, sim_prompt=False, real_prompt=False
     )
-
-    pattern = re.compile(r"^[a-h][1-8]$")
 
     while True:
         coord = read_chess_coordinate(

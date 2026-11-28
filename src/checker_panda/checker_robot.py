@@ -31,7 +31,7 @@ TABLE_Z_OFFSET = -0.0123
 SUPPORT_Z_OFFSET = 0.05
 BOARD_THICKNESS = 0.0025
 PICKUP_Z = TABLE_Z_OFFSET + SUPPORT_Z_OFFSET + BOARD_THICKNESS + 0.015
-HOVER_Z_OFFSET = 0.03
+HOVER_Z_OFFSET = 0.06
 
 GRIPPER_OPEN = 0.04
 GRIPPER_CLOSE = 0.027
@@ -120,6 +120,20 @@ class CheckerRobot:
             viz._rtb_rendering_thread.join()
             viz.env.add_shape(board)
             viz.env.add_shape(flip_stand)
+
+            for i in range(0, 8):
+                for j in range(0, 8):
+                    plate = sg.Cuboid(
+                        scale=[0.039, 0.039, 0.0024],
+                        pose=SE3(
+                            0.3385 + X_OFFSET + i * 0.039,
+                            -0.1365 + Y_OFFSET + j * 0.039,
+                            0.0512 + TABLE_Z_OFFSET,
+                        ),
+                        color="white" if (i + j) % 2 == 0 else "black",
+                    )
+                    viz.env.add_shape(plate)
+
             viz.env.set_camera_pose([0.5, -0.5, 1], [0.475, 0, 0.05])
             viz._is_render_running = True
             viz._rtb_rendering_thread = threading.Thread(
@@ -354,4 +368,113 @@ class CheckerRobot:
 
         self.add_trajectory(se3_target)
         self.run_joint_trajectories(False, False)
+        return
+
+    def flip_checker_piece(
+        self,
+        coord_str: str,
+        x_offset: float = 0,
+        y_offset: float = 0,
+        relative_vel_factor: float = DEFAULT_VEL_FACTOR,
+        relative_acc_factor: float = DEFAULT_ACC_FACTOR,
+        relative_jerk_factor: float = DEFAULT_JER_FACTOR,
+    ) -> None:
+        """
+        During hover state!! Same as `move_to_coord`!!!
+        pickup a checker piece to the given chessboard coordinate with custom x and y offset
+
+        then flip them, and put it back
+        """
+        pattern = re.compile(r"^[a-h][1-8]$")
+        coord = coord_str.strip().lower()
+
+        if not pattern.fullmatch(coord):
+            print("Invalid coordinate input")
+            return
+
+        self.move_to_coord(
+            coord,
+            x_offset=x_offset,
+            y_offset=y_offset,
+            relative_vel_factor=relative_vel_factor,
+            relative_acc_factor=relative_acc_factor,
+            relative_jerk_factor=relative_jerk_factor,
+        )
+        self.pickup_checker_piece()
+
+        se3_target = SE3.Ty(0.195) * self.se3_board_centre
+        se3_target = se3_target * SE3.Rz(-np.pi / 2)
+        self.add_trajectory(
+            se3_target,
+            relative_vel_factor=relative_vel_factor,
+            relative_acc_factor=relative_acc_factor,
+            relative_jerk_factor=relative_jerk_factor,
+        )
+
+        se3_target = se3_target * SE3.Ry(np.pi / 2)
+        self.add_trajectory(
+            se3_target,
+            relative_vel_factor=relative_vel_factor,
+            relative_acc_factor=relative_acc_factor,
+            relative_jerk_factor=relative_jerk_factor,
+        )
+
+        se3_target = se3_target * SE3.Tx(-0.01)
+        self.add_trajectory(
+            se3_target,
+            relative_vel_factor=relative_vel_factor,
+            relative_acc_factor=relative_acc_factor,
+            relative_jerk_factor=relative_jerk_factor,
+        )
+        self.run_joint_trajectories(sim_prompt=False, real_prompt=False)
+        self.gripper_open()
+
+        se3_target = se3_target * SE3.Ry(-np.pi)
+        self.add_trajectory(
+            se3_target,
+            relative_vel_factor=relative_vel_factor,
+            relative_acc_factor=relative_acc_factor,
+            relative_jerk_factor=relative_jerk_factor,
+        )
+
+        se3_target = se3_target * SE3.Tz(-0.011)
+        se3_target = se3_target * SE3.Tx(0.018)
+        self.add_trajectory(
+            se3_target,
+            relative_vel_factor=relative_vel_factor,
+            relative_acc_factor=relative_acc_factor,
+            relative_jerk_factor=relative_jerk_factor,
+        )
+        self.run_joint_trajectories(sim_prompt=False, real_prompt=False)
+        self.gripper_grasp(GRIPPER_CLOSE, DEFAULT_GRIPPER_SPEED)
+
+        se3_target = se3_target * SE3.Tx(-0.05)
+        self.add_trajectory(
+            se3_target,
+            relative_vel_factor=relative_vel_factor,
+            relative_acc_factor=relative_acc_factor,
+            relative_jerk_factor=relative_jerk_factor,
+        )
+
+        se3_target = se3_target * SE3.Ry(np.pi / 2)
+        se3_target = se3_target * SE3.Rz(np.pi / 2)
+        self.add_trajectory(
+            se3_target,
+            relative_vel_factor=relative_vel_factor,
+            relative_acc_factor=relative_acc_factor,
+            relative_jerk_factor=relative_jerk_factor,
+        )
+
+        self.run_joint_trajectories(sim_prompt=False, real_prompt=False)
+
+        self.move_to_coord(
+            coord,
+            x_offset=x_offset,
+            y_offset=y_offset,
+            relative_vel_factor=relative_vel_factor,
+            relative_acc_factor=relative_acc_factor,
+            relative_jerk_factor=relative_jerk_factor,
+        )
+        self.release_checker_piece()
+
         return

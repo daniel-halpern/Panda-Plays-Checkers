@@ -23,6 +23,9 @@ map_x = {
     4: "A",
 }
 
+robot: CheckerRobot
+
+
 
 def read_squares(game):
     """Every square labelled "empty", "human" or "robot", in the same format as board_state.read_board.
@@ -78,7 +81,7 @@ def vision_to_move(move: draughts.Move) -> tuple[str, str]:
 
 
 def discard(capture: int) -> None:
-    robot.move_to_coord(discard_translate(capture), relative_vel_factor=VELOCITY_FACTOR)
+    robot.move_to_coord(single_translate(capture), relative_vel_factor=VELOCITY_FACTOR)
     robot.pickup_checker_piece()
 
     robot.move_to_coord("a1", y_offset=-0.1, relative_vel_factor=VELOCITY_FACTOR)
@@ -87,7 +90,9 @@ def discard(capture: int) -> None:
     return
 
 
-def discard_translate(move: int) -> str:
+# rather than translate a move i.e. axb or c-d,
+# translate a single coordinate
+def single_translate(move: int) -> str:
     move_str = ""
     x_coord_a = map_x[move % 8]
     y_coord_a = ceil(move / 4)
@@ -98,6 +103,7 @@ def discard_translate(move: int) -> str:
 
 
 def main(argv=None) -> CheckerRobot:
+    global robot
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-sim", action="store_true", help="disable visulaizer")
     ap.add_argument(
@@ -136,6 +142,8 @@ def main(argv=None) -> CheckerRobot:
 
         human_move = v.wait_for_move()  # convert StandardMove into Move
 
+        black_kings_before = game.black_kings.bit_count()
+
         robot_move = ai_engine.get_best_move(game)
         coord_str = vision_to_move(robot_move)
 
@@ -152,6 +160,10 @@ def main(argv=None) -> CheckerRobot:
         last_move = game._moves_stack[-1]
         for capture in last_move.captured_list:
             discard(capture+1) # avoid off by one error
+
+        #check if promotion occured
+        if (game.black_kings.bit_count() - black_kings_before) != 0:
+            robot.flip_checker_piece(coord_str, relative_vel_factor= VELOCITY_FACTOR)
 
     # exit process
     v.stop()

@@ -81,10 +81,10 @@ def vision_to_move(move: draughts.Move) -> tuple[str, str]:
 
 
 def discard(capture: int) -> None:
-    robot.move_to_coord(single_translate(capture), relative_vel_factor=VELOCITY_FACTOR)
+    robot.move_to_coord(single_translate(capture), relative_vel_factor=VELOCITY_FACTOR, real_prompt=False)
     robot.pickup_checker_piece()
 
-    robot.move_to_coord("a1", y_offset=-0.1, relative_vel_factor=VELOCITY_FACTOR)
+    robot.move_to_coord("a1", y_offset=-0.1, relative_vel_factor=VELOCITY_FACTOR, real_prompt=False)
     # magic number yay!!! discard area lives here
     robot.gripper_open() # yeet
     return
@@ -125,7 +125,7 @@ def main(argv=None) -> CheckerRobot:
     # setup
     # robot = CheckerRobot(has_visualizer=True, run_on_real=False)
     v = CheckerVision()
-    robot.reset_position(relative_vel_factor=VELOCITY_FACTOR)
+    robot.reset_position(relative_vel_factor=VELOCITY_FACTOR, real_prompt=real_prompt)
     robot.move_gripper(GRIPPER_OPEN, GRIPPER_SPEED, sim_prompt=False, real_prompt=False)
 
     # input("Movement completed, press [Enter] to quit")
@@ -135,9 +135,9 @@ def main(argv=None) -> CheckerRobot:
 
     while not game.game_over:
         # main game loop
-        robot.reset_position(relative_vel_factor=VELOCITY_FACTOR)
+        robot.reset_position(relative_vel_factor=VELOCITY_FACTOR, real_prompt=real_prompt)
         robot.move_gripper(
-            GRIPPER_OPEN, GRIPPER_SPEED, sim_prompt=False, real_prompt=False
+            GRIPPER_OPEN, GRIPPER_SPEED, sim_prompt=False, real_prompt=real_prompt
         )
 
         human_move = v.wait_for_move()  # convert StandardMove into Move
@@ -148,17 +148,18 @@ def main(argv=None) -> CheckerRobot:
         coord_str = vision_to_move(robot_move)
 
         robot.move_to_coord(
-            coord_str[0], relative_vel_factor=VELOCITY_FACTOR
+            coord_str[0], relative_vel_factor=VELOCITY_FACTOR, real_prompt=real_prompt
         )  # move to old pos
         robot.pickup_checker_piece()
 
         robot.move_to_coord(
-            coord_str[1], relative_vel_factor=VELOCITY_FACTOR
+            coord_str[1], relative_vel_factor=VELOCITY_FACTOR, real_prompt=real_prompt
         )  # move to new pos
         robot.release_checker_piece()
 
-        last_move = game._moves_stack[-1]
-        for capture in last_move.captured_list:
+        game.push(robot_move) # update game board after robot move
+
+        for capture in robot_move.captured_list:
             discard(capture+1) # avoid off by one error
 
         #check if promotion occured

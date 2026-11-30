@@ -1,16 +1,14 @@
-from draughts import engine
-from draughts.engines.hub import HubEngine
-
 from checker_panda.checker_robot import CheckerRobot
 from checker_panda.vision import CheckerVision
-import draughts
-import draughts.engine
+from draughts import SimpleEngine, Board
 from math import ceil
 
 GRIPPER_OPEN = 0.04
 GRIPPER_SPEED = 0.1
 
 VELOCITY_FACTOR = 0.06
+
+ai_engine = SimpleEngine(time_limit=2.0)
 
 map_x = {
     5: "H",
@@ -22,15 +20,13 @@ map_x = {
     0: "B",
     4: "A",
 }
-engine = HubEngine(["scan.exe", "hub"])
-engine.init()
 
 
 def read_squares(game):
     """Every square labelled "empty", "human" or "robot", in the same format as board_state.read_board.
     Kings get the same label as ordinary pieces, because the camera can't tell them apart from above."""
     squares = {number: "empty" for number in range(1, 33)}
-    _, white_part, black_part = game.fen.split(":")
+    _, white_part, black_part = game.to_fen().split(":")
     for part, owner in [(white_part, "robot"), (black_part, "human")]:
         for piece in part[1:].split(","):
             if piece:
@@ -42,7 +38,7 @@ def find_move(game, seen):
     """The one legal move for whoever's turn it is that turns the game's board into what the camera sees.
     Gives None if no legal move does, or if more than one does and we can't tell which."""
     matches = []
-    for move in game.legal_moves():
+    for move in game.legal_moves:
         after = game.copy()
         after.push(move)
         if read_squares(after) == seen:
@@ -54,7 +50,7 @@ def find_move(game, seen):
 
 # translate vision's PDN notation into chess notation, used by Robot class
 def vision_to_move(move) -> tuple[str, str]:
-    move_str = move.pdn_move
+    move_str = str(move)
 
     if "-" in move_str:
         move_type = "-"
@@ -80,17 +76,18 @@ def vision_to_move(move) -> tuple[str, str]:
 
 def main() -> CheckerRobot:
     # setup
-    robot = CheckerRobot(has_visualizer=True, run_on_real=True)
+    robot = CheckerRobot(has_visualizer=True, run_on_real=False)
     v = CheckerVision()
     robot.reset_position()
     robot.move_gripper(GRIPPER_OPEN, GRIPPER_SPEED, sim_prompt=False, real_prompt=False)
 
     # input("Movement completed, press [Enter] to quit")
 
-    game = v.game
+    game: Board = v.game
     v.wait_for_start()  # ensure board is set up
 
-    while not game.is_over():  # main game loop
+    while not game.game_over:
+        # main game loop
         robot.reset_position(relative_vel_factor=VELOCITY_FACTOR)
         robot.move_gripper(
             GRIPPER_OPEN, GRIPPER_SPEED, sim_prompt=False, real_prompt=False
@@ -98,8 +95,7 @@ def main() -> CheckerRobot:
 
         human_move = v.wait_for_move()  # convert StandardMove into Move
 
-        robot_move = game.legal_moves()[0]
-        robot_move = engine.play(game, engine.Limit(2), False).move
+        robot_move = ai_engine.get_best_move(game)
         coord_str = vision_to_move(robot_move)
 
         robot.move_to_coord(
@@ -114,7 +110,6 @@ def main() -> CheckerRobot:
 
     # exit process
     v.stop()
-    engine.quit()
     return robot
 
 

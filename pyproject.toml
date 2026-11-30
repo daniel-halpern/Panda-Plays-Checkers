@@ -7,7 +7,7 @@ dependencies = [
     "roboticstoolbox-python[swift] @ git+https://github.com/jbkahrs/robotics-toolbox-python-csc376.git",
     "csc376-franky[planning] @ git+https://github.com/jbkahrs/robotics-toolbox-python-csc376.git#subdirectory=robot-interface",
     "opencv-python",
-    "pydraughts",
+    "py-draughts",
     "pyrealsense2; sys_platform == 'linux'",
 ]
 

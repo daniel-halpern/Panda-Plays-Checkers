@@ -28,9 +28,9 @@ def why_not_start(pieces):
 
 
 def game_over_message(game):
-    if game.winner() == HUMAN:
+    if game.winner == HUMAN:
         return "Game over. The human wins."
-    if game.winner() == ROBOT:
+    if game.winner == ROBOT:
         return "Game over. The robot wins."
     return "Game over. It's a draw."
 
@@ -83,10 +83,10 @@ class GameWatcher:
         mover = whose_turn(self.game)
         self.game.push(move)
         self.expected = read_squares(self.game)
-        if self.game.is_over():
+        if self.game.game_over:
             self.status = game_over_message(self.game)
         else:
-            self.status = f"{mover} moved {move.pdn_move}. {whose_turn(self.game)} to move"
+            self.status = f"{mover} moved {move}. {whose_turn(self.game)} to move"
         return self.status
 
     def new_message(self, message):
@@ -149,8 +149,8 @@ def draw_game(board_view, watcher, left_right, top_bottom):
         cv2.putText(picture, "K", (x - 14, y + 14), cv2.FONT_HERSHEY_SIMPLEX, 1.3, (0, 0, 0), 8)
         cv2.putText(picture, "K", (x - 14, y + 14), cv2.FONT_HERSHEY_SIMPLEX, 1.3, (0, 215, 255), 3)
 
-    if watcher.game.move_stack:
-        steps = [centres[number] for number in watcher.game.move_stack[-1].steps_move]
+    if watcher.game.moves:
+        steps = [centres[number] for number in watcher.game.moves[-1].square_list]
         for start, end in zip(steps, steps[1:]):
             cv2.arrowedLine(picture, start, end, (0, 255, 0), 5, tipLength=0.2)
     return picture
@@ -175,7 +175,7 @@ def main():
     top_bottom = False
     print(watcher.status + ". Press h to flip the windows left to right, v to flip them top to bottom, q to quit.")
 
-    while not watcher.game.is_over():
+    while not watcher.game.game_over:
         image = grab(camera)
         message = watcher.look(image)
         if message is not None:

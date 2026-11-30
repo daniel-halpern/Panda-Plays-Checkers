@@ -2,6 +2,7 @@ from checker_panda.checker_robot import CheckerRobot
 from checker_panda.vision import CheckerVision
 from draughts import SimpleEngine, Board
 from math import ceil
+import argparse
 
 GRIPPER_OPEN = 0.04
 GRIPPER_SPEED = 0.1
@@ -74,9 +75,27 @@ def vision_to_move(move) -> tuple[str, str]:
     return (coord_str_a, coord_str_b)
 
 
-def main() -> CheckerRobot:
+def main(argv=None) -> CheckerRobot:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--no-sim", action="store_true", help="disable visulaizer")
+    ap.add_argument(
+        "--run-on-real", action="store_true",
+        help="pass this to run on real panda"
+    )
+    ap.add_argument(
+        "--no-prompt", action="store_true", help="disable verification prompt"
+    )
+    args = ap.parse_args(argv)
+    robot = CheckerRobot(
+        has_visualizer=False if args.no_sim else True,
+        run_on_real=True if args.run_on_real else False,
+    )
+
+    real_prompt = False if args.no_prompt else True
+
+
     # setup
-    robot = CheckerRobot(has_visualizer=True, run_on_real=False)
+    # robot = CheckerRobot(has_visualizer=True, run_on_real=False)
     v = CheckerVision()
     robot.reset_position()
     robot.move_gripper(GRIPPER_OPEN, GRIPPER_SPEED, sim_prompt=False, real_prompt=False)

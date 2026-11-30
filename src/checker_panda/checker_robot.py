@@ -42,7 +42,7 @@ DEFAULT_VEL_FACTOR = 0.02
 DEFAULT_ACC_FACTOR = 0.01
 DEFAULT_JER_FACTOR = 0.05
 
-X_OFFSET = 0.005
+X_OFFSET = 0.006
 Y_OFFSET = -0.004
 
 
@@ -264,6 +264,9 @@ class CheckerRobot:
         """
         return to the defined defualt position (where the camera takes photo and waits for next instruction
         """
+        if self.real_robot:
+            self.real_robot.move_home(relative_vel_factor)
+            self.q_current = self.real_robot.get_current_joint_positions()
         self.add_trajectory(
             self.se3_home,
             relative_vel_factor,
@@ -318,7 +321,9 @@ class CheckerRobot:
 
         se3_target = SE3.Tx(x_offset) * se3_target
         se3_target = SE3.Ty(y_offset) * se3_target
-        se3_target = se3_target * SE3.Rz(np.pi / 2)
+
+        if coord == "g4" or coord == "g5" or coord == "h4" or coord == "h5":
+            se3_target = se3_target * SE3.Rz(np.pi / 2)
 
         self.add_trajectory(
             se3_target, relative_vel_factor, relative_acc_factor, relative_jerk_factor
@@ -361,7 +366,7 @@ class CheckerRobot:
         self.add_trajectory(se3_target)
         self.run_joint_trajectories(sim_prompt=False, real_prompt=False)
 
-        self.gripper_grasp(GRIPPER_CLOSE, DEFAULT_GRIPPER_SPEED)
+        self.gripper_grasp(GRIPPER_CLOSE, DEFAULT_GRIPPER_SPEED, real_prompt=False)
 
         se3_target = SE3.Tz(HOVER_Z_OFFSET) * se3_target
 
@@ -418,10 +423,11 @@ class CheckerRobot:
             relative_vel_factor=relative_vel_factor,
             relative_acc_factor=relative_acc_factor,
             relative_jerk_factor=relative_jerk_factor,
+            real_prompt=False,
         )
         self.pickup_checker_piece()
 
-        se3_target = SE3.Ty(0.195) * self.se3_board_centre
+        se3_target = SE3.Ty(0.19) * self.se3_board_centre
         se3_target = se3_target * SE3.Rz(-np.pi / 2)
         self.add_trajectory(
             se3_target,
@@ -456,7 +462,7 @@ class CheckerRobot:
             relative_jerk_factor=relative_jerk_factor,
         )
 
-        se3_target = se3_target * SE3.Tz(-0.011)
+        se3_target = se3_target * SE3.Tz(-0.016)
         se3_target = se3_target * SE3.Tx(0.018)
         self.add_trajectory(
             se3_target,
@@ -493,6 +499,7 @@ class CheckerRobot:
             relative_vel_factor=relative_vel_factor,
             relative_acc_factor=relative_acc_factor,
             relative_jerk_factor=relative_jerk_factor,
+            real_prompt=False,
         )
         self.release_checker_piece()
 

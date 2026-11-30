@@ -91,7 +91,7 @@ def main(argv=None) -> CheckerRobot:
     # robot.move_to_coord(coord, relative_vel_factor=0.2)
     # robot.release_checker_piece()
 
-    robot.flip_checker_piece(coord, relative_vel_factor=0.2)
+    robot.flip_checker_piece(coord, relative_vel_factor=0.08)
 
     input("Movement completed, press [Enter] to quit")
 

@@ -8,7 +8,7 @@ GRIPPER_OPEN = 0.04
 GRIPPER_CLOSE = 0.027
 DEFAULT_GRIPPER_SPEED = 0.1
 
-VEL_FACTOR = 0.2
+VEL_FACTOR = 0.08
 
 
 def main(argv=None) -> CheckerRobot:

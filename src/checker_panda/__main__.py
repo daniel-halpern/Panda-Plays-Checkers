@@ -1,3 +1,4 @@
+import draughts
 from checker_panda.checker_robot import CheckerRobot
 from checker_panda.vision import CheckerVision
 from draughts import SimpleEngine, Board
@@ -7,7 +8,7 @@ import argparse
 GRIPPER_OPEN = 0.04
 GRIPPER_SPEED = 0.1
 
-VELOCITY_FACTOR = 0.08
+VELOCITY_FACTOR = 0.2
 
 ai_engine = SimpleEngine(time_limit=2.0)
 
@@ -35,7 +36,7 @@ def read_squares(game):
     return squares
 
 
-def find_move(game, seen):
+def find_move(game: draughts.Board, seen):
     """The one legal move for whoever's turn it is that turns the game's board into what the camera sees.
     Gives None if no legal move does, or if more than one does and we can't tell which."""
     matches = []
@@ -50,8 +51,8 @@ def find_move(game, seen):
 
 
 # translate vision's PDN notation into chess notation, used by Robot class
-# return tuple of original coords, new coords and list of pieces to discard
-def vision_to_move(move) -> tuple[str, str]:
+# return tuple of original coords, new coords
+def vision_to_move(move: draughts.Move) -> tuple[str, str]:
     move_str = str(move)
 
     if "-" in move_str:
@@ -76,6 +77,26 @@ def vision_to_move(move) -> tuple[str, str]:
     return (coord_str_a, coord_str_b)
 
 
+def discard(capture: int) -> None:
+    robot.move_to_coord(discard_translate(capture), relative_vel_factor=VELOCITY_FACTOR)
+    robot.pickup_checker_piece()
+
+    robot.move_to_coord("a1", y_offset=-0.1, relative_vel_factor=VELOCITY_FACTOR)
+    # magic number yay!!! discard area lives here
+    robot.gripper_open() # yeet
+    return
+
+
+def discard_translate(move: int) -> str:
+    move_str = ""
+    x_coord_a = map_x[move % 8]
+    y_coord_a = ceil(move / 4)
+
+    move_str += str(x_coord_a)
+    move_str += str(y_coord_a)
+    return move_str
+
+
 def main(argv=None) -> CheckerRobot:
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-sim", action="store_true", help="disable visulaizer")
@@ -98,7 +119,7 @@ def main(argv=None) -> CheckerRobot:
     # setup
     # robot = CheckerRobot(has_visualizer=True, run_on_real=False)
     v = CheckerVision()
-    robot.reset_position()
+    robot.reset_position(relative_vel_factor=VELOCITY_FACTOR)
     robot.move_gripper(GRIPPER_OPEN, GRIPPER_SPEED, sim_prompt=False, real_prompt=False)
 
     # input("Movement completed, press [Enter] to quit")
@@ -127,6 +148,10 @@ def main(argv=None) -> CheckerRobot:
             coord_str[1], relative_vel_factor=VELOCITY_FACTOR
         )  # move to new pos
         robot.release_checker_piece()
+
+        last_move = game._moves_stack[-1]
+        for capture in last_move.captured_list:
+            discard(capture+1) # avoid off by one error
 
     # exit process
     v.stop()

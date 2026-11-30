@@ -55,10 +55,10 @@ class CheckerVision:
 
     def wait_for_move(self) -> Move:
         """Wait until the camera sees a new legal move held still on the board, and return it."""
-        moves_so_far = len(self.game.move_stack)
-        while len(self.game.move_stack) == moves_so_far:
+        moves_so_far = len(self.game._moves_stack)
+        while len(self.game._moves_stack) == moves_so_far:
             self.look()
-        return self.game.move_stack[-1]
+        return self.game._moves_stack[-1]
 
     def stop(self) -> None:
         close_camera(self.camera)

@@ -31,7 +31,7 @@ def read_squares(game):
     """Every square labelled "empty", "human" or "robot", in the same format as board_state.read_board.
     Kings get the same label as ordinary pieces, because the camera can't tell them apart from above."""
     squares = {number: "empty" for number in range(1, 33)}
-    _, white_part, black_part = game.to_fen().split(":")
+    _, white_part, black_part = game.fen.split(":")
     for part, owner in [(white_part, "robot"), (black_part, "human")]:
         for piece in part[1:].split(","):
             if piece:

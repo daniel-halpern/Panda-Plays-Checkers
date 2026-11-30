@@ -4,7 +4,7 @@ from pathlib import Path
 import cv2
 
 from board_state import find_board_pieces, find_way, read_board, square_number
-from moves import new_game, read_squares, whose_turn, find_move
+from moves import new_game, read_squares, whose_turn, find_move, move_squares
 
 PHOTOS = Path(__file__).parent.parent / "photos"
 
@@ -13,7 +13,7 @@ START_PHOTO = "20261118_183809.png"
 
 def play(game, *moves):
     for text in moves:
-        game.push([move for move in game.legal_moves() if move.pdn_move == text][0])
+        game.push([move for move in game.legal_moves if str(move) == text][0])
 
 
 def where(number):
@@ -33,12 +33,12 @@ def test_camera_and_game_agree_on_the_start():
 def test_camera_numbers_match_the_game_library():
     """Every opening move the game library allows must be one diagonal step on the camera's grid.
     If the two numbered the squares differently, some of these would jump across the board."""
-    for move in new_game().legal_moves():
-        start, end = move.steps_move
+    for move in new_game().legal_moves:
+        start, end = move_squares(move)
         start_row, start_col = where(start)
         end_row, end_col = where(end)
-        assert abs(start_row - end_row) == 1, move.pdn_move
-        assert abs(start_col - end_col) == 1, move.pdn_move
+        assert abs(start_row - end_row) == 1, str(move)
+        assert abs(start_col - end_col) == 1, str(move)
 
 
 def test_human_moves_first():
@@ -50,7 +50,7 @@ def test_simple_move_is_found():
     seen = read_squares(game)
     seen[11] = "empty"
     seen[15] = "human"
-    assert find_move(game, seen).pdn_move == "11-15"
+    assert str(find_move(game, seen)) == "11-15"
 
 
 def test_robot_move_is_found_on_its_turn():
@@ -59,7 +59,7 @@ def test_robot_move_is_found_on_its_turn():
     seen = read_squares(game)
     seen[22] = "empty"
     seen[18] = "robot"
-    assert find_move(game, seen).pdn_move == "22-18"
+    assert str(find_move(game, seen)) == "22-18"
 
 
 def test_capture_needs_the_captured_piece_removed():
@@ -70,7 +70,7 @@ def test_capture_needs_the_captured_piece_removed():
     seen[22] = "human"
     assert find_move(game, seen) is None
     seen[18] = "empty"
-    assert find_move(game, seen).pdn_move == "15x22"
+    assert str(find_move(game, seen)) == "15x22"
 
 
 def test_unchanged_board_is_not_a_move():

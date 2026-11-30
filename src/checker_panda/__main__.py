@@ -141,8 +141,8 @@ def main(argv=None) -> CheckerRobot:
         )
 
         human_move = v.wait_for_move()  # convert StandardMove into Move
-
-        black_kings_before = game.black_kings.bit_count()
+        if game.game_over:
+            break  # the human's move ended the game, so the robot has nothing to play
 
         robot_move = ai_engine.get_best_move(game)
         coord_str = vision_to_move(robot_move)
@@ -162,9 +162,9 @@ def main(argv=None) -> CheckerRobot:
         for capture in robot_move.captured_list:
             discard(capture+1) # avoid off by one error
 
-        #check if promotion occured
-        if (game.black_kings.bit_count() - black_kings_before) != 0:
-            robot.flip_checker_piece(coord_str, relative_vel_factor= VELOCITY_FACTOR)
+        # the robot's piece became a king, so turn it over where it landed
+        if robot_move.is_promotion:
+            robot.flip_checker_piece(coord_str[1], relative_vel_factor=VELOCITY_FACTOR)
 
     # exit process
     v.stop()

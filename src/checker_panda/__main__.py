@@ -125,8 +125,8 @@ def main(argv=None) -> CheckerRobot:
     # setup
     # robot = CheckerRobot(has_visualizer=True, run_on_real=False)
     v = CheckerVision()
-    robot.reset_position(relative_vel_factor=VELOCITY_FACTOR, real_prompt=real_prompt)
-    robot.move_gripper(GRIPPER_OPEN, GRIPPER_SPEED, sim_prompt=False, real_prompt=False)
+    #robot.reset_position(relative_vel_factor=VELOCITY_FACTOR, real_prompt=real_prompt)
+    #robot.move_gripper(GRIPPER_OPEN, GRIPPER_SPEED, sim_prompt=False, real_prompt=False)
 
     # input("Movement completed, press [Enter] to quit")
 
@@ -164,6 +164,7 @@ def main(argv=None) -> CheckerRobot:
 
         # the robot's piece became a king, so turn it over where it landed
         if robot_move.is_promotion:
+            robot.reset_position(relative_vel_factor=VELOCITY_FACTOR, real_prompt=real_prompt)
             robot.flip_checker_piece(coord_str[1], relative_vel_factor=VELOCITY_FACTOR)
 
     # exit process

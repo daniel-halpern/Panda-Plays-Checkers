@@ -26,7 +26,6 @@ map_x = {
 robot: CheckerRobot
 
 
-
 def read_squares(game):
     """Every square labelled "empty", "human" or "robot", in the same format as board_state.read_board.
     Kings get the same label as ordinary pieces, because the camera can't tell them apart from above."""
@@ -67,7 +66,7 @@ def vision_to_move(move: draughts.Move) -> tuple[str, str]:
     print(temp)
 
     original_pos = int(temp[0])
-    new_pos = int(temp[-1]) # -1 because "chain move" formatted as axbxc
+    new_pos = int(temp[-1])  # -1 because "chain move" formatted as axbxc
 
     x_coord_a = map_x[original_pos % 8]
     y_coord_a = ceil(original_pos / 4)
@@ -81,12 +80,18 @@ def vision_to_move(move: draughts.Move) -> tuple[str, str]:
 
 
 def discard(capture: int) -> None:
-    robot.move_to_coord(single_translate(capture), relative_vel_factor=VELOCITY_FACTOR, real_prompt=False)
+    robot.move_to_coord(
+        single_translate(capture),
+        relative_vel_factor=VELOCITY_FACTOR,
+        real_prompt=False,
+    )
     robot.pickup_checker_piece()
 
-    robot.move_to_coord("a1", y_offset=-0.1, relative_vel_factor=VELOCITY_FACTOR, real_prompt=False)
+    robot.move_to_coord(
+        "a1", y_offset=-0.1, relative_vel_factor=VELOCITY_FACTOR, real_prompt=False
+    )
     # magic number yay!!! discard area lives here
-    robot.gripper_open() # yeet
+    robot.gripper_open()  # yeet
     return
 
 
@@ -107,8 +112,7 @@ def main(argv=None) -> CheckerRobot:
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-sim", action="store_true", help="disable visulaizer")
     ap.add_argument(
-        "--run-on-real", action="store_true",
-        help="pass this to run on real panda"
+        "--run-on-real", action="store_true", help="pass this to run on real panda"
     )
     ap.add_argument(
         "--no-prompt", action="store_true", help="disable verification prompt"
@@ -121,21 +125,19 @@ def main(argv=None) -> CheckerRobot:
 
     real_prompt = False if args.no_prompt else True
 
-
     # setup
-    # robot = CheckerRobot(has_visualizer=True, run_on_real=False)
     v = CheckerVision()
-    #robot.reset_position(relative_vel_factor=VELOCITY_FACTOR, real_prompt=real_prompt)
-    #robot.move_gripper(GRIPPER_OPEN, GRIPPER_SPEED, sim_prompt=False, real_prompt=False)
-
-    # input("Movement completed, press [Enter] to quit")
+    robot.reset_position(relative_vel_factor=VELOCITY_FACTOR, real_prompt=real_prompt)
+    # robot.move_gripper(GRIPPER_OPEN, GRIPPER_SPEED, sim_prompt=False, real_prompt=False)
 
     game: Board = v.game
     v.wait_for_start()  # ensure board is set up
 
     while not game.game_over:
         # main game loop
-        robot.reset_position(relative_vel_factor=VELOCITY_FACTOR, real_prompt=real_prompt)
+        robot.reset_position(
+            relative_vel_factor=VELOCITY_FACTOR, real_prompt=real_prompt
+        )
         robot.move_gripper(
             GRIPPER_OPEN, GRIPPER_SPEED, sim_prompt=False, real_prompt=real_prompt
         )
@@ -157,14 +159,16 @@ def main(argv=None) -> CheckerRobot:
         )  # move to new pos
         robot.release_checker_piece()
 
-        game.push(robot_move) # update game board after robot move
+        game.push(robot_move)  # update game board after robot move
 
         for capture in robot_move.captured_list:
-            discard(capture+1) # avoid off by one error
+            discard(capture + 1)  # avoid off by one error
 
         # the robot's piece became a king, so turn it over where it landed
         if robot_move.is_promotion:
-            robot.reset_position(relative_vel_factor=VELOCITY_FACTOR, real_prompt=real_prompt)
+            robot.reset_position(
+                relative_vel_factor=VELOCITY_FACTOR, real_prompt=real_prompt
+            )
             robot.flip_checker_piece(coord_str[1], relative_vel_factor=VELOCITY_FACTOR)
 
     # exit process

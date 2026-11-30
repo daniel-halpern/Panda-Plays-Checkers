@@ -1,37 +1,56 @@
-"""The checkers rules, from the pydraughts library.
+"""The checkers rules, from the py-draughts library.
 
 Compares what the camera sees with the game so far, and works out which legal move was made.
 """
 from draughts import AmericanBoard, Color
 
-# The game library calls the two sides black and white. Black moves first.
-# The human plays the dark pieces, so the human is black, on squares 1 to 12 at the start.
+# The game library calls the two sides black and white.
+# The human plays the dark pieces, so the human is black, on squares 1 to 12 at the start, and moves first.
 HUMAN = Color.BLACK
 ROBOT = Color.WHITE
 
 
 def new_game():
-    return AmericanBoard()
+    """A new game of checkers. The library lets white move first unless told otherwise, so it's told."""
+    return AmericanBoard(turn=HUMAN)
+
+
+def pieces(game):
+    """Every piece in the game as (owner, square, is_king), read from the library's FEN text.
+    The FEN looks like [FEN "W:W21,K22:B5,9"], where the K marks a king."""
+    _, white_part, black_part = game.fen.split('"')[1].split(":")
+    found = []
+    for part, owner in [(white_part, "robot"), (black_part, "human")]:
+        for piece in part[1:].split(","):
+            if piece:
+                found.append((owner, int(piece.lstrip("K")), piece.startswith("K")))
+    return found
 
 
 def read_squares(game):
     """Every square labelled "empty", "human" or "robot", in the same format as board_state.read_board.
     Kings get the same label as ordinary pieces, because the camera can't tell them apart from above."""
     squares = {number: "empty" for number in range(1, 33)}
-    _, white_part, black_part = game.fen.split(":")
-    for part, owner in [(white_part, "robot"), (black_part, "human")]:
-        for piece in part[1:].split(","):
-            if piece:
-                squares[int(piece.lstrip("K")[:2])] = owner
-                 # hotfix: cut off at 2 chars to ensure int() doesn't get garbage chars 
+    for owner, square, _ in pieces(game):
+        squares[square] = owner
     return squares
 
 
 def king_squares(game):
     """The squares that hold a king. The game remembers these even though the camera can't see them."""
-    _, white_part, black_part = game.fen.split(":")
-    pieces = white_part[1:].split(",") + black_part[1:].split(",")
-    return {int(piece[1:]) for piece in pieces if piece.startswith("K")}
+    return {square for _, square, is_king in pieces(game) if is_king}
+
+
+def winner(game):
+    """Who won a finished game: "human", "robot", or None for a draw. Whoever has no move left has lost."""
+    if game.is_draw:
+        return None
+    return "robot" if game.turn == HUMAN else "human"
+
+
+def move_squares(move):
+    """The squares a move goes through, numbered 1 to 32 like everywhere else. The library counts from 0."""
+    return [square + 1 for square in move.square_list]
 
 
 def whose_turn(game):

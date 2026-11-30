@@ -3,14 +3,14 @@
     vision = CheckerVision()
     vision.wait_for_start()          waits until the start position is on the board
     move = vision.wait_for_move()    waits until a move is made and held still, then returns it
-    move.steps_move                  the squares the piece went through, like [11, 16] or [9, 18, 27]
-    move.captures                    the squares of the pieces it jumped, like [14, 23]
-    vision.game                      the game so far, a pydraughts Board (whose turn, legal moves, is_over)
+    str(move)                        the move as text, like "11-15" or "9x18x27"
+    vision.game                      the game so far, a py-draughts AmericanBoard (turn, legal_moves, game_over)
     vision.stop()
 
 Squares are numbered 1 to 32. The board window shows each square's number.
-The human plays dark and moves first. After the robot moves, call wait_for_move again.
-The camera then confirms the arm really made the move before it's the human's turn.
+The library's own move.square_list and move.captured_list count squares from 0, so add 1 to match.
+The human plays dark and moves first. After the robot moves, push its move into vision.game,
+then call wait_for_move again for the human's next move.
 In the windows, h flips them left to right and v top to bottom. Ctrl+C in the terminal stops.
 
 The real work is in the vision/ folder at the top of the repo. See vision/watch_game.py.
@@ -54,7 +54,9 @@ class CheckerVision:
             self.look()
 
     def wait_for_move(self) -> Move:
-        """Wait until the camera sees a new legal move held still on the board, and return it."""
+        """Wait until the camera sees a new legal move held still on the board, and return it.
+        Readings from before are thrown away, since the robot may have moved pieces since then."""
+        self.watcher.readings = []
         moves_so_far = len(self.game._moves_stack)
         while len(self.game._moves_stack) == moves_so_far:
             self.look()

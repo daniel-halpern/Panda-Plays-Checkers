@@ -11,7 +11,7 @@ from board import CELL
 from board_state import (OWNER, STILL_FRAMES, find_board_pieces, find_way, label_squares, square_number,
                          still_reading, turn_square)
 from live_check import annotate
-from moves import HUMAN, ROBOT, new_game, read_squares, king_squares, whose_turn, find_move
+from moves import new_game, read_squares, king_squares, whose_turn, find_move, winner, move_squares
 
 
 def why_not_start(pieces):
@@ -28,11 +28,9 @@ def why_not_start(pieces):
 
 
 def game_over_message(game):
-    if game.winner == HUMAN:
-        return "Game over. The human wins."
-    if game.winner == ROBOT:
-        return "Game over. The robot wins."
-    return "Game over. It's a draw."
+    if winner(game) is None:
+        return "Game over. It's a draw."
+    return f"Game over. The {winner(game)} wins."
 
 
 class GameWatcher:
@@ -69,6 +67,8 @@ class GameWatcher:
         return self.new_message(still_reading(self.reasons))
 
     def watch_for_move(self, pieces):
+        # The robot's moves are added to the game from outside, so the position to expect is read fresh each time.
+        self.expected = read_squares(self.game)
         self.readings = (self.readings + [None if pieces is None else label_squares(pieces, self.way)])[-STILL_FRAMES:]
         still = still_reading(self.readings)
         if still is None:
@@ -150,7 +150,7 @@ def draw_game(board_view, watcher, left_right, top_bottom):
         cv2.putText(picture, "K", (x - 14, y + 14), cv2.FONT_HERSHEY_SIMPLEX, 1.3, (0, 215, 255), 3)
 
     if watcher.game._moves_stack:
-        steps = [centres[number] for number in watcher.game._moves_stack[-1].square_list]
+        steps = [centres[number] for number in move_squares(watcher.game._moves_stack[-1])]
         for start, end in zip(steps, steps[1:]):
             cv2.arrowedLine(picture, start, end, (0, 255, 0), 5, tipLength=0.2)
     return picture

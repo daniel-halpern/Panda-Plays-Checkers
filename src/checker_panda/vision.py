@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 import cv2
-from draughts.core.move import StandardMove
+from draughts import Move
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "vision"))
 from camera import open_camera, grab, close_camera
@@ -53,7 +53,7 @@ class CheckerVision:
         while self.watcher.way is None:
             self.look()
 
-    def wait_for_move(self) -> StandardMove:
+    def wait_for_move(self) -> Move:
         """Wait until the camera sees a new legal move held still on the board, and return it."""
         moves_so_far = len(self.game.move_stack)
         while len(self.game.move_stack) == moves_so_far:

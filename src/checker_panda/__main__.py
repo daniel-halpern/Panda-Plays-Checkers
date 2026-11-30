@@ -76,7 +76,7 @@ def vision_to_move(move) -> tuple[str, str]:
 
 def main() -> CheckerRobot:
     # setup
-    robot = CheckerRobot(has_visualizer=True, run_on_real=True)
+    robot = CheckerRobot(has_visualizer=True, run_on_real=False)
     v = CheckerVision()
     robot.reset_position()
     robot.move_gripper(GRIPPER_OPEN, GRIPPER_SPEED, sim_prompt=False, real_prompt=False)

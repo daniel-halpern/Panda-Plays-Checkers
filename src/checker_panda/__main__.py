@@ -7,7 +7,7 @@ import argparse
 GRIPPER_OPEN = 0.04
 GRIPPER_SPEED = 0.1
 
-VELOCITY_FACTOR = 0.06
+VELOCITY_FACTOR = 0.08
 
 ai_engine = SimpleEngine(time_limit=2.0)
 
@@ -50,6 +50,7 @@ def find_move(game, seen):
 
 
 # translate vision's PDN notation into chess notation, used by Robot class
+# return tuple of original coords, new coords and list of pieces to discard
 def vision_to_move(move) -> tuple[str, str]:
     move_str = str(move)
 
@@ -62,7 +63,7 @@ def vision_to_move(move) -> tuple[str, str]:
     print(temp)
 
     original_pos = int(temp[0])
-    new_pos = int(temp[1])
+    new_pos = int(temp[-1]) # -1 because "chain move" formatted as axbxc
 
     x_coord_a = map_x[original_pos % 8]
     y_coord_a = ceil(original_pos / 4)

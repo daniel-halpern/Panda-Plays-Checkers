@@ -2,7 +2,7 @@
 
 Compares what the camera sees with the game so far, and works out which legal move was made.
 """
-from draughts import Board, Color
+from draughts import AmericanBoard, Color
 
 # The game library calls the two sides black and white. Black moves first.
 # The human plays the dark pieces, so the human is black, on squares 1 to 12 at the start.
@@ -11,24 +11,25 @@ ROBOT = Color.WHITE
 
 
 def new_game():
-    return Board(variant="english")
+    return AmericanBoard()
 
 
 def read_squares(game):
     """Every square labelled "empty", "human" or "robot", in the same format as board_state.read_board.
     Kings get the same label as ordinary pieces, because the camera can't tell them apart from above."""
     squares = {number: "empty" for number in range(1, 33)}
-    _, white_part, black_part = game.to_fen().split(":")
+    _, white_part, black_part = game.fen.split(":")
     for part, owner in [(white_part, "robot"), (black_part, "human")]:
         for piece in part[1:].split(","):
             if piece:
-                squares[int(piece.lstrip("K"))] = owner
+                squares[int(piece.lstrip("K")[:2])] = owner
+                 # hotfix: cut off at 2 chars to ensure int() doesn't get garbage chars 
     return squares
 
 
 def king_squares(game):
     """The squares that hold a king. The game remembers these even though the camera can't see them."""
-    _, white_part, black_part = game.to_fen().split(":")
+    _, white_part, black_part = game.fen.split(":")
     pieces = white_part[1:].split(",") + black_part[1:].split(",")
     return {int(piece[1:]) for piece in pieces if piece.startswith("K")}
 

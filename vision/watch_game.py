@@ -149,8 +149,8 @@ def draw_game(board_view, watcher, left_right, top_bottom):
         cv2.putText(picture, "K", (x - 14, y + 14), cv2.FONT_HERSHEY_SIMPLEX, 1.3, (0, 0, 0), 8)
         cv2.putText(picture, "K", (x - 14, y + 14), cv2.FONT_HERSHEY_SIMPLEX, 1.3, (0, 215, 255), 3)
 
-    if watcher.game.moves:
-        steps = [centres[number] for number in watcher.game.moves[-1].square_list]
+    if watcher.game._moves_stack:
+        steps = [centres[number] for number in watcher.game._moves_stack[-1].square_list]
         for start, end in zip(steps, steps[1:]):
             cv2.arrowedLine(picture, start, end, (0, 255, 0), 5, tipLength=0.2)
     return picture

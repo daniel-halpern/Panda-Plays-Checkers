@@ -444,7 +444,7 @@ class CheckerRobot:
             relative_jerk_factor=relative_jerk_factor,
         )
 
-        se3_target = se3_target * SE3.Tx(-0.01)
+        se3_target = se3_target * SE3.Tx(-0.015)
         self.add_trajectory(
             se3_target,
             relative_vel_factor=relative_vel_factor,
@@ -454,7 +454,43 @@ class CheckerRobot:
         self.run_joint_trajectories(sim_prompt=False, real_prompt=False)
         self.gripper_open()
 
-        se3_target = se3_target * SE3.Ry(-np.pi)
+        se3_target = se3_target * SE3.Ry(-np.pi / 2)
+        self.add_trajectory(
+            se3_target,
+            relative_vel_factor=relative_vel_factor,
+            relative_acc_factor=relative_acc_factor,
+            relative_jerk_factor=relative_jerk_factor,
+        )
+        # se3_target = se3_target * SE3.Ry(-np.pi / 2)
+        # self.add_trajectory(
+        #     se3_target,
+        #     relative_vel_factor=relative_vel_factor,
+        #     relative_acc_factor=relative_acc_factor,
+        #     relative_jerk_factor=relative_jerk_factor,
+        # )
+
+        # se3_target = se3_target * SE3.Tz(-0.016)
+        # se3_target = se3_target * SE3.Tx(0.018)
+        # self.add_trajectory(
+        #     se3_target,
+        #     relative_vel_factor=relative_vel_factor,
+        #     relative_acc_factor=relative_acc_factor,
+        #     relative_jerk_factor=relative_jerk_factor,
+        # )
+
+        se3_target = SE3.Ty(0.2) * self.se3_board_centre
+        se3_target = se3_target * SE3.Rz(-np.pi / 2)
+        se3_target = se3_target * SE3.Ry(-np.pi / 2)
+        self.add_trajectory(
+            se3_target,
+            relative_vel_factor=relative_vel_factor,
+            relative_acc_factor=relative_acc_factor,
+            relative_jerk_factor=relative_jerk_factor,
+        )
+        se3_target = (
+            SE3.Tz(-PICKUP_Z - HOVER_Z_OFFSET + TABLE_Z_OFFSET + 0.1) * se3_target
+        )
+        se3_target = SE3.Ty(0.01) * se3_target
         self.add_trajectory(
             se3_target,
             relative_vel_factor=relative_vel_factor,
@@ -462,16 +498,8 @@ class CheckerRobot:
             relative_jerk_factor=relative_jerk_factor,
         )
 
-        se3_target = se3_target * SE3.Tz(-0.016)
-        se3_target = se3_target * SE3.Tx(0.018)
-        self.add_trajectory(
-            se3_target,
-            relative_vel_factor=relative_vel_factor,
-            relative_acc_factor=relative_acc_factor,
-            relative_jerk_factor=relative_jerk_factor,
-        )
         self.run_joint_trajectories(sim_prompt=False, real_prompt=False)
-        self.gripper_grasp(GRIPPER_CLOSE, DEFAULT_GRIPPER_SPEED)
+        self.gripper_grasp(GRIPPER_CLOSE, DEFAULT_GRIPPER_SPEED, real_prompt=False)
 
         se3_target = se3_target * SE3.Tx(-0.05)
         self.add_trajectory(

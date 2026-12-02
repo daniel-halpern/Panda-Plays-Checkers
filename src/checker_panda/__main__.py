@@ -1,6 +1,7 @@
 import draughts
 from checker_panda.checker_robot import CheckerRobot
 from checker_panda.vision import CheckerVision
+from checker_panda.typed_moves import TypedMoves
 from draughts import SimpleEngine, Board
 from math import ceil
 import argparse
@@ -113,6 +114,9 @@ def main(argv=None) -> CheckerRobot:
     ap.add_argument(
         "--no-prompt", action="store_true", help="disable verification prompt"
     )
+    ap.add_argument(
+        "--type-moves", action="store_true", help="type the human's moves instead of using the camera"
+    )
     args = ap.parse_args(argv)
     robot = CheckerRobot(
         has_visualizer=False if args.no_sim else True,
@@ -124,7 +128,7 @@ def main(argv=None) -> CheckerRobot:
 
     # setup
     # robot = CheckerRobot(has_visualizer=True, run_on_real=False)
-    v = CheckerVision()
+    v = TypedMoves() if args.type_moves else CheckerVision()
     #robot.reset_position(relative_vel_factor=VELOCITY_FACTOR, real_prompt=real_prompt)
     #robot.move_gripper(GRIPPER_OPEN, GRIPPER_SPEED, sim_prompt=False, real_prompt=False)
 

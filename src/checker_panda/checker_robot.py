@@ -171,7 +171,7 @@ class CheckerRobot:
             return self.real_robot.get_current_joint_positions()
         if self.visualizer:
             return self.visualizer.q
-        return np.array([])
+        return self.q_current
 
     def get_current_se3(self) -> SE3:
         return self.panda_rtb_model.fkine(self.get_current_joint_positions())
@@ -228,8 +228,11 @@ class CheckerRobot:
             for q_traj in self.q_trajs:
                 self.real_robot.run_joint_trajectory(q_traj, self.TRAJECTORY_TIME_DELTA)
 
+        if not self.visualizer and not self.real_robot and self.q_trajs:
+            self.q_current = self.q_trajs[-1][-1]  # nothing ran them, so the arm ends where the last one ends
+        else:
+            self.q_current = self.get_current_joint_positions()
         self.q_trajs.clear()
-        self.q_current = self.get_current_joint_positions()
         return
 
     def move_gripper(

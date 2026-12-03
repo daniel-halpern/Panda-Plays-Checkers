@@ -40,7 +40,7 @@ The task space is a regular csc376 franka robot desk setup. In order to run the 
 
 The checker board supports should be printed out and setup as the following image, with respective screw mounting locations relative to the panda base:
 
-[Board Support Setup](img/board_support_setup.png)
+![Board Support Setup](img/board_support_setup.png)
 
 For the checker board, panda is the white pieces, human are the black pieces.
 

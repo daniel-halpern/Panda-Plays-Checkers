@@ -40,7 +40,7 @@ The task space is a regular csc376 franka robot desk setup. In order to run the 
 
 The checker board supports should be printed out and setup as the following image, with respective screw mounting locations relative to the panda base:
 
-[TODO: insert image]
+[Board Support Setup](img/board_support_setup.png)
 
 For the checker board, panda is the white pieces, human are the black pieces.
 
@@ -59,7 +59,7 @@ The calibration program should make the robot perform 3 different joint configur
 
 If the end-effector is not aligned, adjust numerical value in the `X_OFFSET`, `Y_OFFSET`, and `PICKUP_Z` variables (in `src/checker_panda/checker_robot.py`)
 
-# Running
+# Running the program
 
 To run the program: (Requires intel real sense camera connected and real franka robot)
 ```bash
@@ -69,12 +69,12 @@ python3 -m checker_panda --run-on-real --no-sim --no-prompt
 > `--no-sim` disables the visualizer, `--no-prompt` disables the real robot movement confirmation prompt
 
 > 
-> If want to run the program with robot movement confirmation
+> If you wish to run the program with robot movement confirmation
 > ```bash
 > python3 -m checker_panda --run-on-real --no-sim
 > ```
 > 
-> If want to run the program with visualizer
+> If you wish to run the program with visualizer
 > ```bash
 > python3 -m checker_panda --run-on-real --no-prompt
 > ```

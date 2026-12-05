@@ -2,6 +2,16 @@
 
 The goal of this project is to integrate OpenCV with Franka Panda, such that it can play checkers with human; Human only needs to play the game (following the rules or not), and the robot should be able to game with the human, or tells if the human has cheated or not.
 
+# Video Demo
+
+**Double capture + promotion movement:**
+
+[![robot movement demo](https://img.youtube.com/vi/T73Ko-5o-1k/sddefault.jpg)](https://www.youtube.com/watch?v=T73Ko-5o-1k)
+
+**Full game rundown:**
+
+[![full game demo](https://img.youtube.com/vi/dhHPessq1xg/sddefault.jpg)](https://www.youtube.com/watch?v=dhHPessq1xg)
+
 # Environment Setup
 
 ## Python setup
